@@ -20,9 +20,10 @@ export async function generateMetadata({ params }: CategoriaPageProps): Promise<
   const title = `${category.label} — Ferretería 57`;
   const description = `Productos de ${category.label} en Ferretería 57, distribuidor autorizado Truper en Querétaro.`;
   // Canonical siempre a la URL limpia de la categoría — CategoryProductBrowser
-  // filtra/ordena/pagina con estado de React, nunca con query params en la
-  // URL (ver ese componente), así que hoy no hay variantes reales que
-  // deduplicar; esto es la capa defensiva para cuando sí las haya.
+  // filtra y ordena con estado de React y solo lleva la página a la URL
+  // (?pagina=, ?mostrar=) para que «Atrás» regrese al mismo tramo. Esas
+  // variantes muestran el mismo listado, así que todas apuntan a la URL
+  // limpia.
   const canonicalUrl = `${SITE_URL}/categoria/${category.slug}`;
   return {
     title,

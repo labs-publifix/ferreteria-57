@@ -1,4 +1,5 @@
 import {
+  BadgePercent,
   ClipboardList,
   Gift,
   Home,
@@ -30,6 +31,7 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { href: "/admin/pedidos", label: "Pedidos", icon: ClipboardList },
   { href: "/admin/categorias", label: "Categorías", icon: LayoutGrid },
   { href: "/admin/productos", label: "Productos", icon: Package },
+  { href: "/admin/descuentos", label: "Descuentos", icon: BadgePercent },
   { href: "/admin/resenas", label: "Reseñas", icon: Star },
   { href: "/admin/top-banner", label: "Top Banner", icon: ImageIcon },
   { href: "/admin/promo-banners", label: "Promo Banners", icon: Images },

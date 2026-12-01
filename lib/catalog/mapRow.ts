@@ -10,9 +10,16 @@ import type { Product, ProductVariant, TechnicalSpec } from "@/types/catalog";
 // is_admin()") ya se aplica sola a esta relación embebida — quien consulta
 // sin ser admin solo puede ver aquí las reseñas aprobadas, sin importar
 // cuántas pendientes/rechazadas existan de verdad.
-export const PRODUCT_SELECT = "*, categories(slug), product_variants(*), reviews(rating)";
+//
+// precio_vigente, descuento_pct y descuento_hasta son columnas calculadas de
+// PostgREST (funciones de Postgres sobre product_variants, ver
+// supabase/migrations/20261203010000_descuentos_categoria.sql): el precio de
+// tienda con el descuento por categoría vigente, calculado en la base con la
+// misma regla con la que se cobra (precio_para).
+export const PRODUCT_SELECT =
+  "*, categories(slug), product_variants(*, precio_vigente, descuento_pct, descuento_hasta), reviews(rating)";
 
-interface ProductVariantRow {
+export interface ProductVariantRow {
   id: string;
   sku: string;
   label: string;
@@ -20,6 +27,9 @@ interface ProductVariantRow {
   compare_at_price: number | string | null;
   stock: number;
   position: number;
+  precio_vigente?: number | string | null;
+  descuento_pct?: number | string | null;
+  descuento_hasta?: string | null;
 }
 
 interface ProductRow {
@@ -40,13 +50,35 @@ interface ProductRow {
 
 // numeric de Postgres llega serializado como string vía PostgREST (evita
 // perder precisión) — Number() lo vuelve a lo que espera ProductVariant.
-function mapVariant(row: ProductVariantRow): ProductVariant {
+//
+// Con descuento por categoría vigente, `price` es el precio con descuento y el
+// tachado es el precio de tienda (o el de comparación capturado, si es mayor):
+// ProductCard y PriceTag ya muestran «Ahorra X%» con esos dos datos.
+export function mapVariant(row: ProductVariantRow): ProductVariant {
+  const storePrice = Number(row.price);
+  const compareAtPrice = row.compare_at_price != null ? Number(row.compare_at_price) : undefined;
+  const discounted = row.precio_vigente != null ? Number(row.precio_vigente) : storePrice;
+  const discountPercent = row.descuento_pct != null ? Number(row.descuento_pct) : 0;
+
+  if (Number.isFinite(discounted) && discounted < storePrice && discountPercent > 0) {
+    return {
+      id: row.id,
+      sku: row.sku,
+      label: row.label,
+      price: discounted,
+      compareAtPrice: Math.max(storePrice, compareAtPrice ?? 0),
+      stock: row.stock,
+      discountPercent,
+      discountEndsAt: row.descuento_hasta ?? undefined,
+    };
+  }
+
   return {
     id: row.id,
     sku: row.sku,
     label: row.label,
-    price: Number(row.price),
-    compareAtPrice: row.compare_at_price != null ? Number(row.compare_at_price) : undefined,
+    price: storePrice,
+    compareAtPrice,
     stock: row.stock,
   };
 }

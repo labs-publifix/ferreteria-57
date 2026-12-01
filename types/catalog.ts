@@ -16,6 +16,10 @@ export interface ProductVariant {
   /** Precio de comparación (tachado) en MXN, solo cuando hay descuento. */
   compareAtPrice?: number;
   stock: number;
+  /** Porcentaje del descuento por categoría vigente (ya aplicado a `price`). */
+  discountPercent?: number;
+  /** ISO 8601: hasta cuándo dura ese descuento. */
+  discountEndsAt?: string;
 }
 
 export type ReviewStatus = "pending" | "approved" | "rejected";
