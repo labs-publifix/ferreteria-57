@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { SlidersHorizontal, X } from "lucide-react";
 import { buttonClassName, Select } from "@/components/ui";
 import { ProductGrid } from "@/components/product/ProductGrid";
 import { CategoryFilters } from "./CategoryFilters";
+import { CatalogPagination } from "./CatalogPagination";
+import { DEFAULT_PAGE_SIZE, isPageSize, PAGE_SIZES, type PageSize } from "@/lib/catalog/pagination";
 import type { Product } from "@/types/catalog";
 
 type SortOption = "relevancia" | "precio-asc" | "precio-desc";
@@ -15,10 +17,37 @@ const SORT_OPTIONS: { value: SortOption; label: string }[] = [
   { value: "precio-desc", label: "Precio: mayor a menor" },
 ];
 
+const PAGE_SIZE_OPTIONS = PAGE_SIZES.map((size) => ({ value: String(size), label: `${size} por página` }));
+
+// Página y tamaño de página viven en la URL (?pagina=3&mostrar=48) para que
+// «Atrás» desde la ficha de un producto regrese a la misma página y el enlace
+// se pueda compartir. La primera página con el tamaño de entrada deja la URL
+// limpia (el canonical de la categoría siempre es la URL sin parámetros).
+function readPagingFromUrl(): { page: number; pageSize: PageSize } {
+  const params = new URLSearchParams(window.location.search);
+  const size = Number(params.get("mostrar"));
+  const page = Number(params.get("pagina"));
+  return {
+    pageSize: isPageSize(size) ? size : DEFAULT_PAGE_SIZE,
+    page: Number.isInteger(page) && page > 1 ? page : 1,
+  };
+}
+
+function writePagingToUrl(page: number, pageSize: PageSize, mode: "push" | "replace") {
+  const url = new URL(window.location.href);
+  if (page > 1) url.searchParams.set("pagina", String(page));
+  else url.searchParams.delete("pagina");
+  if (pageSize !== DEFAULT_PAGE_SIZE) url.searchParams.set("mostrar", String(pageSize));
+  else url.searchParams.delete("mostrar");
+  if (url.href === window.location.href) return;
+  if (mode === "push") window.history.pushState(null, "", url);
+  else window.history.replaceState(null, "", url);
+}
+
 // Recibe los productos YA filtrados por categoría o por término de búsqueda
 // (desde el Server Component de /categoria/[slug] o /buscar): este
-// componente solo aplica precio/stock/marca/orden en memoria sobre ese
-// arreglo, sin volver a tocar la fuente de datos.
+// componente solo aplica precio/stock/marca/orden y la paginación en memoria
+// sobre ese arreglo, sin volver a tocar la fuente de datos.
 export function CategoryProductBrowser({ products }: { products: Product[] }) {
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
@@ -27,6 +56,21 @@ export function CategoryProductBrowser({ products }: { products: Product[] }) {
   const [sort, setSort] = useState<SortOption>("relevancia");
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const drawerId = useId();
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<PageSize>(DEFAULT_PAGE_SIZE);
+  const resultsRef = useRef<HTMLDivElement>(null);
+
+  // Al entrar (y con Atrás/Adelante del navegador) se toma la página de la URL.
+  useEffect(() => {
+    function syncFromUrl() {
+      const paging = readPagingFromUrl();
+      setPage(paging.page);
+      setPageSize(paging.pageSize);
+    }
+    syncFromUrl();
+    window.addEventListener("popstate", syncFromUrl);
+    return () => window.removeEventListener("popstate", syncFromUrl);
+  }, []);
 
   // Del set COMPLETO de productos de este contexto (categoría o búsqueda),
   // no del ya acotado por otros filtros — así la lista de casillas no se va
@@ -94,6 +138,53 @@ export function CategoryProductBrowser({ products }: { products: Product[] }) {
     return filtered;
   }, [products, minPrice, maxPrice, inStockOnly, selectedBrands, sort]);
 
+  const totalPages = Math.max(1, Math.ceil(visibleProducts.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const firstIndex = (currentPage - 1) * pageSize;
+  const pageProducts = visibleProducts.slice(firstIndex, firstIndex + pageSize);
+
+  // Cambiar filtros u orden regresa a la primera página (la página 5 de un
+  // listado ya filtrado no tiene sentido). La primera corrida no cuenta: ahí
+  // manda la página que venía en la URL.
+  const filterKey = JSON.stringify([minPrice, maxPrice, inStockOnly, selectedBrands, sort]);
+  const lastFilterKey = useRef(filterKey);
+  useEffect(() => {
+    if (lastFilterKey.current === filterKey) return;
+    lastFilterKey.current = filterKey;
+    setPage(1);
+    writePagingToUrl(1, pageSize, "replace");
+  }, [filterKey, pageSize]);
+
+  const scrollToResults = useCallback(() => {
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    resultsRef.current?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+  }, []);
+
+  function goToPage(next: number) {
+    const target = Math.min(Math.max(next, 1), totalPages);
+    setPage(target);
+    writePagingToUrl(target, pageSize, "push");
+    scrollToResults();
+  }
+
+  // Al cambiar el tamaño se conserva a la vista el primer producto que ya se
+  // estaba viendo (p. ej. de 24 en la pág. 3, producto 49 → pág. 2 de 48).
+  function changePageSize(value: string) {
+    const size = Number(value);
+    if (!isPageSize(size)) return;
+    const target = Math.floor(firstIndex / size) + 1;
+    setPageSize(size);
+    setPage(target);
+    writePagingToUrl(target, size, "push");
+  }
+
+  const rangeLabel =
+    visibleProducts.length === 0
+      ? ""
+      : `Mostrando ${firstIndex + 1}–${firstIndex + pageProducts.length} de ${visibleProducts.length} ${
+          visibleProducts.length === 1 ? "producto" : "productos"
+        }`;
+
   const filtersActive =
     minPrice !== "" || maxPrice !== "" || inStockOnly || selectedBrands.length > 0;
 
@@ -118,8 +209,8 @@ export function CategoryProductBrowser({ products }: { products: Product[] }) {
         <CategoryFilters {...filtersProps} />
       </aside>
 
-      <div>
-        <div className="mb-4 flex items-center justify-between gap-3">
+      <div ref={resultsRef} className="scroll-mt-4">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
             onClick={() => setMobileFiltersOpen(true)}
@@ -134,7 +225,7 @@ export function CategoryProductBrowser({ products }: { products: Product[] }) {
             )}
           </button>
 
-          <div className="ml-auto flex items-center gap-2 font-sans text-sm text-brand-black">
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-2 font-sans text-sm text-brand-black">
             <span className="hidden sm:inline">Ordenar por:</span>
             <Select
               value={sort}
@@ -143,8 +234,21 @@ export function CategoryProductBrowser({ products }: { products: Product[] }) {
               label="Ordenar por"
               className="min-w-[13rem]"
             />
+            <Select
+              value={String(pageSize)}
+              onChange={changePageSize}
+              options={PAGE_SIZE_OPTIONS}
+              label="Productos por página"
+              className="min-w-[9.5rem]"
+            />
           </div>
         </div>
+
+        {rangeLabel && (
+          <p className="mb-4 font-sans text-sm text-brand-slate" aria-live="polite">
+            {rangeLabel}
+          </p>
+        )}
 
         {visibleProducts.length === 0 ? (
           <div className="flex flex-col items-center gap-3 rounded-lg bg-brand-gray px-6 py-16 text-center">
@@ -160,7 +264,15 @@ export function CategoryProductBrowser({ products }: { products: Product[] }) {
             </button>
           </div>
         ) : (
-          <ProductGrid products={visibleProducts} />
+          <>
+            <ProductGrid products={pageProducts} />
+            {totalPages > 1 && (
+              <div className="mt-8 flex flex-col items-center gap-3">
+                <CatalogPagination page={currentPage} totalPages={totalPages} onPageChange={goToPage} />
+                <p className="font-sans text-xs text-brand-slate">{rangeLabel}</p>
+              </div>
+            )}
+          </>
         )}
       </div>
 

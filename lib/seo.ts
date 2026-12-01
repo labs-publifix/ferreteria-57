@@ -1,5 +1,6 @@
 import { buildMerchantReturnPolicy, buildShippingDetails, SITE_LAUNCH_DATE } from "@/lib/seoPolicies";
 import type { Product } from "@/types/catalog";
+import { discountEndDate } from "@/lib/catalog/discounts";
 
 // Fuente única de la URL base del sitio para todo lo relacionado con SEO
 // (canonical, sitemap, robots, metadataBase, JSON-LD "url") — el dominio
@@ -191,7 +192,9 @@ export function buildProductJsonLd(product: Product, categoryLabel?: string) {
       url: `${SITE_URL}/producto/${product.slug}`,
       price,
       priceCurrency: "MXN",
-      priceValidUntil: buildPriceValidUntil(),
+      // Con descuento por categoría el precio sí vence: se declara su último día.
+      priceValidUntil:
+        (firstVariant?.discountEndsAt && discountEndDate(firstVariant.discountEndsAt)) || buildPriceValidUntil(),
       availability: inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
       validFrom: product.createdAt || SITE_LAUNCH_DATE,
       hasMerchantReturnPolicy: buildMerchantReturnPolicy(SITE_URL),

@@ -7,6 +7,7 @@ import { Button, RatingStars } from "@/components/ui";
 import { ClubPriceTag } from "@/components/club57/ClubPriceTag";
 import { StockLimitNotice } from "@/components/product/StockLimitNotice";
 import type { Product } from "@/types/catalog";
+import { formatDiscountEnd } from "@/lib/catalog/discounts";
 
 export function ProductPurchasePanel({ product }: { product: Product }) {
   const { addItem } = useCart();
@@ -84,6 +85,11 @@ export function ProductPurchasePanel({ product }: { product: Product }) {
       )}
 
       <ClubPriceTag variantId={variant?.id} price={variant?.price ?? 0} previousPrice={variant?.compareAtPrice} />
+      {variant?.discountEndsAt && formatDiscountEnd(variant.discountEndsAt) && (
+        <p className="-mt-2 font-sans text-sm text-brand-slate">
+          Precio de promoción válido hasta el {formatDiscountEnd(variant.discountEndsAt)}.
+        </p>
+      )}
 
       {hasMultipleVariants && (
         <div>
