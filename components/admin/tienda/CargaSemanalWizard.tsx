@@ -153,8 +153,9 @@ export function CargaSemanalWizard({
           {resultado.puntosRevertidos > 0 && <li>Se revirtieron {resultado.puntosRevertidos} puntos por cancelaciones y devoluciones.</li>}
           {resultado.ticketsResueltos > 0 && (
             <li>
-              Se resolvieron {resultado.ticketsResueltos} {resultado.ticketsResueltos === 1 ? "ticket" : "tickets"} que esperaban esta
-              semana.
+              {resultado.ticketsResueltos === 1
+                ? "Se resolvió 1 ticket que esperaba esta semana."
+                : `Se resolvieron ${resultado.ticketsResueltos} tickets que esperaban esta semana.`}
             </li>
           )}
           <li>
