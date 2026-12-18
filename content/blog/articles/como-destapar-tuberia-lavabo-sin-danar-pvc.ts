@@ -23,7 +23,7 @@ export default defineArticle({
   cluster: "plomeria-y-agua",
   pillar: false,
   publishAt: "2026-10-17T08:00:00-06:00",
-  updatedAt: "2026-10-26T08:00:00-06:00",
+  updatedAt: "2026-12-17T08:00:00-06:00",
   intro:
     "Si te preguntas **cómo destapar un lavabo** sin dañar la tubería, la regla es ir de lo más suave a lo más agresivo: primero limpia el tapón, luego usa el chupón, después desarma y limpia el sifón y, si sigue tapado, pasa una sonda. Los destapacaños químicos van al final, solo si la etiqueta dice que sirven para tu tubería y siguiendo sus instrucciones al pie de la letra. Aquí te explicamos cada método paso a paso, qué evitar para no dañar el PVC y cómo saber cuándo ya es trabajo de un plomero.",
   blocks: [
@@ -176,7 +176,7 @@ export default defineArticle({
       type: "callout",
       variant: "nota",
       title: "Cuándo llamar a un plomero",
-      text: "Si se tapan varios desagües a la vez (lavabo, regadera y fregadero), si oyes gorgoteos en otras salidas cuando usas el lavabo, si el agua sube por otra coladera o si el mal olor sigue aunque el sifón esté limpio, el problema puede estar en la tubería general o en el drenaje de la casa. En esos casos lo más seguro es llamar a un plomero.",
+      text: "Si se tapan varios desagües a la vez (lavabo, regadera y fregadero), si oyes gorgoteos en otras salidas cuando usas el lavabo, si el agua sube por otra coladera o si el mal olor sigue aunque el sifón esté limpio, el problema puede estar en la tubería general o en el drenaje de la casa. En esos casos lo más seguro es llamar a un plomero. Y si tú eres plomero y estás armando tu equipo, revisa nuestra lista de [[B19|herramientas de plomero]] esenciales.",
     },
     {
       type: "p",

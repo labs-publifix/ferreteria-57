@@ -23,7 +23,7 @@ export default defineArticle({
   cluster: "plomeria-y-agua",
   pillar: false,
   publishAt: "2026-10-22T08:00:00-06:00",
-  updatedAt: "2026-10-31T08:00:00-06:00",
+  updatedAt: "2026-12-17T08:00:00-06:00",
   intro:
     "La **cinta teflón** es una cinta delgada que se enrolla en la rosca macho de una conexión para que selle sin fugas al apretarla. Sirve en roscas de agua, como las de una llave de paso, un niple o el brazo de la regadera, y no se usa en conexiones que sellan con empaque. Para que funcione hay que enrollarla en el mismo sentido en que se aprieta la rosca, con la cinta estirada y con las vueltas suficientes para cubrir los hilos sin que sobre. Aquí te explicamos qué hace, dónde sí y dónde no se usa, cómo aplicarla paso a paso y los errores que provocan fugas.",
   blocks: [
@@ -124,7 +124,7 @@ export default defineArticle({
     },
     {
       type: "p",
-      text: "Si vas a armar las conexiones de un tinaco o una bomba, en la guía para [[B07|instalar tinaco]] tienes la lista de piezas que conviene tener a la mano.",
+      text: "Si vas a armar las conexiones de un tinaco o una bomba, en la guía para [[B07|instalar tinaco]] tienes la lista de piezas que conviene tener a la mano. Y si trabajas en plomería todos los días, la cinta es solo el comienzo: revisa las [[B19|herramientas de plomero]] que no pueden faltar en tu caja.",
     },
 
     { type: "h2", text: "Alternativa: pasta selladora para roscas" },

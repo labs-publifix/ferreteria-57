@@ -24,7 +24,7 @@ export default defineArticle({
   cluster: "plomeria-y-agua",
   pillar: true,
   publishAt: "2026-10-08T12:00:00-06:00",
-  updatedAt: "2026-10-31T08:00:00-06:00",
+  updatedAt: "2026-12-17T08:00:00-06:00",
   intro:
     "La principal **diferencia entre tubería PPR y PVC** está en la temperatura y en la forma de unirlas: el PVC hidráulico es para agua fría y se pega con cemento, mientras que el PPR sirve para agua fría y caliente y se une por termofusión, con calor. El CPVC es la opción pegada para agua caliente, y el cobre es el material tradicional que se suelda. Elegir bien depende de tres cosas: qué agua va a pasar por el tubo, qué herramienta tienes o estás dispuesto a conseguir y cuánto quieres invertir. Aquí te explicamos cada material con sus ventajas, sus límites y en qué casos conviene.",
   blocks: [
@@ -192,7 +192,7 @@ export default defineArticle({
       type: "p",
       text: "Encuentra tubería, conexiones, cementos, cortatubos y cinta en nuestra categoría de [plomería](" +
         catalogHref("plomeria") +
-        "). Si vas a armar tu caja para trabajos de plomería, revisa también nuestra lista de [[B02|herramientas básicas para el hogar]]. Y si no sabes qué material tienes en casa, llévanos un pedazo de tubo o una foto de la conexión: en el mostrador de Ferretería 57 te ayudamos a elegir las piezas correctas.",
+        "). Si vas a armar tu caja para trabajos de plomería, revisa también nuestra lista de [[B02|herramientas básicas para el hogar]]; si te dedicas al oficio, mira las [[B19|herramientas de plomero]] para arrancar tu negocio. Y si la tubería va a llevar agua desde una cisterna, consulta cómo elegir la [[B18|bomba de agua para casa]] adecuada. Y si no sabes qué material tienes en casa, llévanos un pedazo de tubo o una foto de la conexión: en el mostrador de Ferretería 57 te ayudamos a elegir las piezas correctas.",
     },
   ],
   faq: [
