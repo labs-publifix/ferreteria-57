@@ -110,7 +110,7 @@ export async function confirmarCargaSemanal(form: FormData): Promise<ConfirmarRe
   };
 
   const [correos] = await Promise.all([
-    enviarResumenes(staff.supabase, resultado.miembros, periodo),
+    enviarResumenes(staff.supabase, resultado.carga_id, resultado.miembros, periodo),
     enviarAvisosTickets(
       staff.supabase,
       resultado.tickets.map((ticket) => ticket.ticket_id)

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { EmailPreviewFrame } from "@/components/admin/promociones/EmailPreviewFrame";
 import { createClient } from "@/lib/supabase/server";
-import { todayInStoreTimezone } from "@/lib/marketing/visibility";
+import { addDaysInStoreTimezone, todayInStoreTimezone } from "@/lib/marketing/visibility";
 import { semanaAnterior } from "@/lib/club57/tienda/normalize";
 import { buildResumenTiendaEmail, buildTicketResueltoEmail } from "@/lib/email/club57TiendaEmails";
 
@@ -28,17 +28,38 @@ export default async function CorreosTiendaPage() {
   const { data: config } = await supabase.from("club57_config").select("dias_espera_pendiente").maybeSingle();
   const diasEspera = Number(config?.dias_espera_pendiente ?? 7);
   const semana = semanaAnterior(todayInStoreTimezone());
+  const disponibleEl = addDaysInStoreTimezone(diasEspera);
+  const dia = (n: number) => addDaysInStoreTimezone(n, semana.inicio);
 
   const muestras = [
     {
       id: "resumen",
       label: "Puntos de la semana",
-      ...buildResumenTiendaEmail({ nombre: "María López", puntos: 60, ventas: 3, inicio: semana.inicio, fin: semana.fin, diasEspera }),
+      ...buildResumenTiendaEmail({
+        nombre: "María López",
+        compras: [
+          { folio: 9116, fecha: dia(1), total: 1250, puntos: 25 },
+          { folio: 9142, fecha: dia(3), total: 486.5, puntos: 9 },
+          { folio: 9188, fecha: dia(5), total: 1310, puntos: 26 },
+        ],
+        inicio: semana.inicio,
+        fin: semana.fin,
+        disponibleEl,
+      }),
     },
     {
       id: "aprobado",
       label: "Ticket aprobado",
-      ...buildTicketResueltoEmail({ nombre: "María López", folio: 9116, aprobado: true, puntos: 25, motivo: null }),
+      ...buildTicketResueltoEmail({
+        nombre: "María López",
+        folio: 9116,
+        fecha: dia(1),
+        total: 1250,
+        aprobado: true,
+        puntos: 25,
+        motivo: null,
+        disponibleEl,
+      }),
     },
     {
       id: "rechazado",
@@ -46,6 +67,8 @@ export default async function CorreosTiendaPage() {
       ...buildTicketResueltoEmail({
         nombre: "María López",
         folio: 9116,
+        fecha: dia(1),
+        total: 1205,
         aprobado: false,
         puntos: null,
         motivo: "El total no coincide con la venta de ese folio.",
@@ -65,8 +88,8 @@ export default async function CorreosTiendaPage() {
         </p>
         <ul className="mt-3 flex max-w-prose list-disc flex-col gap-1 pl-5 font-sans text-sm text-brand-slate/80">
           <li>
-            <strong className="text-brand-black">Puntos de la semana:</strong> uno por miembro en cada carga semanal, con el total
-            de puntos de todas sus compras de esa semana.
+            <strong className="text-brand-black">Puntos de la semana:</strong> uno por miembro en cada carga semanal, con el detalle de
+            cada compra de esa semana y el total de puntos.
           </li>
           <li>
             <strong className="text-brand-black">Ticket aprobado o rechazado:</strong> cuando un ticket que estaba en revisión se

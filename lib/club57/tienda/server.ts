@@ -1,10 +1,11 @@
 import { createHash } from "node:crypto";
 import type { StaffSession } from "@/lib/supabase/requireStaff";
 import { sendEmail } from "@/lib/email/sendEmail";
-import { buildResumenTiendaEmail, buildTicketResueltoEmail } from "@/lib/email/club57TiendaEmails";
+import { buildResumenTiendaEmail, buildTicketResueltoEmail, type CompraTiendaEmail } from "@/lib/email/club57TiendaEmails";
 import { analizarCarga, claveDocumento, type ResultadoAnalisis, type VentaExistente } from "./carga";
 import { cargarLibro, leerArchivoSicar, NOMBRE_ARCHIVO, type ArchivoSicar, type FilaVenta, type ResumenCliente } from "./excel";
 import { diasEntre } from "./normalize";
+import { addDaysInStoreTimezone, todayInStoreTimezone } from "@/lib/marketing/visibility";
 
 // Piezas de servidor de Compras en tienda: lectura de los archivos que
 // sube el panel, contexto de la base para el análisis y envío de correos.
@@ -211,34 +212,66 @@ async function correoDeStaff(db: Db): Promise<string | null> {
   return data.user?.email ?? null;
 }
 
-/** Un correo por miembro con los puntos de la carga. Nunca lanza. */
+/** Día local de la tienda («YYYY-MM-DD») de una fecha guardada en UTC. */
+function diaTienda(fecha: string): string {
+  return todayInStoreTimezone(new Date(fecha));
+}
+
+async function diaDisponible(db: Db): Promise<string> {
+  const { data: config } = await db.from("club57_config").select("dias_espera_pendiente").maybeSingle();
+  return addDaysInStoreTimezone(Number(config?.dias_espera_pendiente ?? 7));
+}
+
+/**
+ * Un correo por miembro con el detalle de las compras que le sumaron
+ * puntos en esta carga. Nunca lanza.
+ */
 export async function enviarResumenes(
   db: Db,
+  cargaId: string,
   miembros: { member_id: string; puntos: number; ventas: number }[],
   periodo: { inicio: string; fin: string }
 ): Promise<{ enviados: number; fallidos: number }> {
   const conPuntos = miembros.filter((miembro) => miembro.puntos > 0);
   if (conPuntos.length === 0) return { enviados: 0, fallidos: 0 };
-  const [{ data: datos }, { data: config }, staff] = await Promise.all([
-    db.from("club57_members").select("id, full_name, email").in("id", conPuntos.map((miembro) => miembro.member_id)),
-    db.from("club57_config").select("dias_espera_pendiente").maybeSingle(),
+  const produccion = process.env.VERCEL_ENV === "production";
+  const destino = produccion ? conPuntos : conPuntos.slice(0, LIMITE_PRUEBAS);
+  const ids = destino.map((miembro) => miembro.member_id);
+  const [{ data: datos }, { data: ventas }, disponibleEl, staff] = await Promise.all([
+    db.from("club57_members").select("id, full_name, email").in("id", ids),
+    db
+      .from("club57_sicar_ventas")
+      .select("member_id, folio, fecha, total, puntos")
+      .eq("carga_id", cargaId)
+      .eq("resultado", "asignada")
+      .eq("origen_asignacion", "carga")
+      .in("member_id", ids)
+      .order("fecha", { ascending: true }),
+    diaDisponible(db),
     correoDeStaff(db),
   ]);
   const porId = new Map((datos ?? []).map((row) => [row.id as string, row as { full_name: string; email: string | null }]));
-  const produccion = process.env.VERCEL_ENV === "production";
+  const comprasPorMiembro = new Map<string, CompraTiendaEmail[]>();
+  for (const venta of (ventas ?? []) as { member_id: string; folio: number; fecha: string; total: number; puntos: number | null }[]) {
+    const puntos = Number(venta.puntos ?? 0);
+    if (puntos <= 0) continue;
+    const lista = comprasPorMiembro.get(venta.member_id) ?? [];
+    lista.push({ folio: Number(venta.folio), fecha: diaTienda(venta.fecha), total: Number(venta.total), puntos });
+    comprasPorMiembro.set(venta.member_id, lista);
+  }
   let enviados = 0;
   let fallidos = 0;
-  for (const miembro of produccion ? conPuntos : conPuntos.slice(0, LIMITE_PRUEBAS)) {
+  for (const miembro of destino) {
     const info = porId.get(miembro.member_id);
+    const compras = comprasPorMiembro.get(miembro.member_id) ?? [];
     const to = destinatario(info?.email ?? null, staff);
-    if (!info || !to) continue;
+    if (!info || !to || compras.length === 0) continue;
     const correo = buildResumenTiendaEmail({
       nombre: info.full_name,
-      puntos: miembro.puntos,
-      ventas: miembro.ventas,
+      compras,
       inicio: periodo.inicio,
       fin: periodo.fin,
-      diasEspera: Number(config?.dias_espera_pendiente ?? 7),
+      disponibleEl,
     });
     const resultado = await sendEmail({ to, ...correo });
     if (resultado.error) {
@@ -252,13 +285,19 @@ export async function enviarResumenes(
 /** Aviso de tickets que se resolvieron después de registrarlos. Nunca lanza. */
 export async function enviarAvisosTickets(db: Db, ticketIds: string[]): Promise<void> {
   if (ticketIds.length === 0) return;
-  const [{ data: tickets }, staff] = await Promise.all([
-    db.from("club57_sicar_tickets").select("id, folio, estado, puntos, motivo, member_id, club57_members(full_name, email)").in("id", ticketIds),
+  const [{ data: tickets }, disponibleEl, staff] = await Promise.all([
+    db
+      .from("club57_sicar_tickets")
+      .select("id, folio, fecha, total, estado, puntos, motivo, member_id, club57_members(full_name, email)")
+      .in("id", ticketIds),
+    diaDisponible(db),
     correoDeStaff(db),
   ]);
   const produccion = process.env.VERCEL_ENV === "production";
   const lista = (tickets ?? []) as unknown as {
     folio: number;
+    fecha: string;
+    total: number;
     estado: string;
     puntos: number | null;
     motivo: string | null;
@@ -268,12 +307,16 @@ export async function enviarAvisosTickets(db: Db, ticketIds: string[]): Promise<
     if (ticket.estado === "en_revision" || !ticket.club57_members) continue;
     const to = destinatario(ticket.club57_members.email, staff);
     if (!to) continue;
+    const aprobado = ticket.estado === "aprobado";
     const correo = buildTicketResueltoEmail({
       nombre: ticket.club57_members.full_name,
       folio: Number(ticket.folio),
-      aprobado: ticket.estado === "aprobado",
+      fecha: ticket.fecha,
+      total: Number(ticket.total),
+      aprobado,
       puntos: ticket.puntos,
       motivo: ticket.motivo,
+      disponibleEl: aprobado ? disponibleEl : null,
     });
     const resultado = await sendEmail({ to, ...correo });
     if (resultado.error) console.error("Compras en tienda: no se pudo enviar el aviso de ticket", resultado.error);
