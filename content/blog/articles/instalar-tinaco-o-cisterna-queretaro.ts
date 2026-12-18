@@ -26,7 +26,7 @@ export default defineArticle({
   cluster: "plomeria-y-agua",
   pillar: true,
   publishAt: "2026-10-09T12:00:00-06:00",
-  updatedAt: "2026-10-26T08:00:00-06:00",
+  updatedAt: "2026-12-17T08:00:00-06:00",
   intro:
     "Antes de **instalar tinaco** o cisterna hay que resolver cuatro cosas: si te conviene uno, otro o los dos; qué capacidad necesita tu familia; dónde va a quedar y con qué base; y qué accesorios completan la instalación. En Querétaro y en buena parte del Bajío los cortes de agua y los tandeos son parte de la vida diaria, así que la idea es tener reserva suficiente para pasar esos días sin preocuparte. En esta guía te explicamos cómo decidir, cómo calcular la capacidad con un ejemplo que puedes ajustar a tu casa, qué piezas no pueden faltar y cómo darle mantenimiento.",
   blocks: [
@@ -167,7 +167,7 @@ export default defineArticle({
       type: "callout",
       variant: "seguridad",
       title: "Bomba y electricidad",
-      text: "La bomba necesita una conexión eléctrica protegida de la lluvia, con tierra física y en un circuito adecuado para su consumo: revisa la placa y el manual. Si hay que hacer una instalación eléctrica nueva para la bomba, que la haga un electricista.",
+      text: "La bomba necesita una conexión eléctrica protegida de la lluvia, con tierra física y en un circuito adecuado para su consumo: revisa la placa y el manual. Si hay que hacer una instalación eléctrica nueva para la bomba, que la haga un electricista. Para decidir qué tipo y tamaño te conviene, revisa nuestra guía para elegir la [[B18|bomba de agua para casa]].",
     },
 
     { type: "h2", text: "Mantenimiento y limpieza periódica" },
