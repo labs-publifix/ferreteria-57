@@ -35,7 +35,7 @@ export default function AvisoPrivacidadPage() {
       <LegalPageHeader
         title="Aviso de Privacidad"
         subtitle="Conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares"
-        lastUpdated="22 de septiembre de 2026"
+        lastUpdated="18 de diciembre de 2026"
       />
 
       <LegalArticle>
@@ -79,6 +79,11 @@ export default function AvisoPrivacidadPage() {
           saldo de puntos acumulados y, en su caso, los datos de las personas que usted refiera para efectos del
           cálculo de bonos de referido.
         </LegalP>
+        <LegalP>
+          Para asignarle puntos por sus compras en sucursal, relacionamos su cuenta de Club 57 con su registro de
+          cliente en nuestro sistema de punto de venta (clave, nombre, teléfono y correo) y tratamos el folio, la fecha,
+          el total y el estado de esas compras, así como los datos de los tickets que usted registre en su cuenta.
+        </LegalP>
 
         <LegalH3>2.3 Datos de pago</LegalH3>
         <LegalP>
@@ -105,6 +110,7 @@ export default function AvisoPrivacidadPage() {
             Administrar su cuenta y su participación en el programa de lealtad Club 57 (acumulación y canje de
             puntos, seguimiento de referidos)
           </li>
+          <li>Asignarle puntos de Club 57 por las compras que realice en nuestras sucursales</li>
           <li>Emitir comprobantes fiscales cuando sea requerido</li>
           <li>Dar atención a sus solicitudes, aclaraciones o quejas</li>
           <li>Cumplir con obligaciones legales aplicables</li>

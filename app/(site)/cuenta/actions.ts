@@ -100,3 +100,38 @@ export async function requestClub57Redemption(itemId: string): Promise<RequestRe
   revalidatePath("/cuenta");
   return { redemptionId: redemption.id };
 }
+
+export interface RegistrarTicketResult {
+  error?: string;
+  estado?: "en_revision" | "aprobado" | "rechazado";
+  motivo?: string | null;
+  puntos?: number | null;
+}
+
+// Club 57 › Compras en tienda: el miembro registra el folio, la fecha y el
+// total de su ticket. La base valida el plazo (30 días), el límite (10 por
+// semana) y, si la semana ya está cargada, lo resuelve en el momento.
+export async function registrarTicketTienda(input: { folio: string; fecha: string; total: string }): Promise<RegistrarTicketResult> {
+  const folio = input.folio.replace(/\D/g, "");
+  const total = Number(input.total.replace(/[$,\s]/g, ""));
+  if (!folio || folio.length > 12) return { error: "Escribe el folio tal como aparece en tu ticket." };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.fecha)) return { error: "Revisa la fecha de tu ticket." };
+  if (!Number.isFinite(total) || total <= 0 || total > 10_000_000) return { error: "Escribe el total de tu ticket." };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("club57_sicar_registrar_ticket", {
+    p_folio: Number(folio),
+    p_fecha: input.fecha,
+    p_total: Math.round(total * 100) / 100,
+  });
+  if (error || !data) {
+    // Solo los mensajes escritos para el cliente (raise exception); el resto
+    // se queda en el log.
+    if (error?.code === "P0001" && error.message) return { error: error.message };
+    console.error("[registrarTicketTienda]", error?.message);
+    return { error: "No se pudo registrar tu ticket. Intenta de nuevo." };
+  }
+  revalidatePath("/cuenta");
+  const resultado = data as { estado: RegistrarTicketResult["estado"]; motivo: string | null; puntos: number | null };
+  return { estado: resultado.estado, motivo: resultado.motivo, puntos: resultado.puntos };
+}

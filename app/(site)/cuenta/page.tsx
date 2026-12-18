@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { safeNextPath } from "@/lib/safeNext";
 import { createClient } from "@/lib/supabase/server";
 import { AuthTabs } from "@/components/account/AuthTabs";
+import type { MiTicketTienda } from "@/components/account/TicketsTienda";
 import { ProfileView } from "@/components/account/ProfileView";
 import {
   Club57MemberPanel,
@@ -43,7 +44,7 @@ export const metadata: Metadata = {
 export default async function CuentaPage({
   searchParams,
 }: {
-  searchParams: { passwordReset?: string; next?: string | string[]; registro?: string };
+  searchParams: { passwordReset?: string; next?: string | string[]; registro?: string; origen?: string };
 }) {
   // ?next=: regreso tras entrar/registrarse (solo rutas internas permitidas,
   // ver lib/safeNext.ts). ?registro=1 abre directo la pestaña "Crear cuenta".
@@ -95,6 +96,7 @@ export default async function CuentaPage({
   let creditoEmpresa: MiCreditoEmpresa | null = null;
   let descuentosEmpresa: MiDescuento[] = [];
   let empresaResponsable: string | null = null;
+  let ticketsTienda: MiTicketTienda[] = [];
 
   if (user) {
     // Los puntos 'pendiente' cuya fecha_disponible ya llegó se pasan a
@@ -114,6 +116,7 @@ export default async function CuentaPage({
       configResult,
       promocionesResult,
       guiaDescargasResult,
+      ticketsResult,
     ] = await Promise.all([
         supabase.from("profiles").select("full_name, referral_code").eq("id", user.id).single(),
         supabase.from("club57_members").select("referred_by").eq("id", user.id).maybeSingle(),
@@ -147,7 +150,15 @@ export default async function CuentaPage({
         supabase.from("club57_promociones_vigentes").select("id, tipo, vigencia_inicio, vigencia_fin"),
         // «Mis guías»: solo sus propias descargas (RLS).
         supabase.from("blog_guide_downloads").select("slug, downloaded_at").eq("user_id", user.id),
+        // Compras en tienda: sus tickets registrados (RLS: solo los propios).
+        supabase
+          .from("club57_sicar_tickets")
+          .select("id, folio, fecha, total, estado, motivo, puntos, created_at")
+          .eq("member_id", user.id)
+          .order("created_at", { ascending: false })
+          .limit(50),
       ]);
+    ticketsTienda = (ticketsResult.data ?? []).map((row) => ({ ...row, total: Number(row.total) })) as MiTicketTienda[];
 
     guias = buildMisGuias(getAllArticles(), getAllGuides(), guiaDescargasResult.data ?? [], getNow());
 
@@ -328,6 +339,7 @@ export default async function CuentaPage({
             empresarial={empresarial}
             creditoEmpresa={creditoEmpresa}
             descuentosEmpresa={descuentosEmpresa}
+            ticketsTienda={ticketsTienda}
           />
         </>
       ) : (
@@ -354,7 +366,11 @@ export default async function CuentaPage({
               Tu contraseña se actualizó — ya puedes iniciar sesión con ella.
             </p>
           )}
-          <AuthTabs next={next} initialTab={searchParams.registro === "1" ? "signup" : "login"} />
+          <AuthTabs
+            next={next}
+            initialTab={searchParams.registro === "1" ? "signup" : "login"}
+            origen={searchParams.origen === "sucursal" ? "sucursal" : undefined}
+          />
         </>
       )}
     </main>
