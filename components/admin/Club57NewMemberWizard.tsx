@@ -9,6 +9,8 @@ import {
   checkClub57ContactDuplicate,
   type Club57MemberMatch,
 } from "@/app/(admin)/admin/(protected)/lealtad/clientes/actions";
+import { vincularClaveSicar, type ClienteSicarBusqueda } from "@/app/(admin)/admin/(protected)/lealtad/tienda/vinculos-actions";
+import { SicarClientePicker } from "@/components/admin/tienda/SicarClientePicker";
 
 type Step = "create" | "success";
 
@@ -52,6 +54,8 @@ export function Club57NewMemberWizard({
   const [createdMember, setCreatedMember] = useState<Club57MemberMatch | null>(null);
   const [temporaryPassword, setTemporaryPassword] = useState("");
   const [copied, setCopied] = useState(false);
+  const [clienteSicar, setClienteSicar] = useState<ClienteSicarBusqueda | null>(null);
+  const [avisoSicar, setAvisoSicar] = useState<{ tipo: "ok" | "error"; texto: string } | null>(null);
 
   const fullNameId = useId();
   const emailId = useId();
@@ -93,6 +97,20 @@ export function Club57NewMemberWizard({
 
     setCreatedMember(result.member);
     setTemporaryPassword(result.temporaryPassword);
+    setAvisoSicar(null);
+    if (clienteSicar) {
+      const vinculo = await vincularClaveSicar(clienteSicar.clave, result.member.id);
+      setAvisoSicar(
+        vinculo.error
+          ? { tipo: "error", texto: `La cuenta se creó, pero no se pudo ligar la clave de SICAR: ${vinculo.error} Lígala desde su perfil.` }
+          : {
+              tipo: "ok",
+              texto: `Clave de SICAR ${clienteSicar.clave} ligada.${
+                vinculo.puntos ? ` Recibió ${vinculo.puntos} puntos de sus compras de los últimos 7 días.` : ""
+              }`,
+            }
+      );
+    }
     setStep("success");
   }
 
@@ -119,6 +137,16 @@ export function Club57NewMemberWizard({
             {createError}
           </p>
         )}
+        <SicarClientePicker
+          seleccionado={clienteSicar}
+          onSeleccionar={(cliente) => {
+            setClienteSicar(cliente);
+            if (!cliente) return;
+            if (!fullName.trim()) setFullName(cliente.nombre);
+            if (!email.trim() && cliente.correo) setEmail(cliente.correo);
+            if (!phone.trim() && cliente.telefono) setPhone(cliente.telefono.replace(/\D/g, "").slice(-10));
+          }}
+        />
         <div>
           <label htmlFor={fullNameId} className={labelClass}>
             Nombre
@@ -211,6 +239,14 @@ export function Club57NewMemberWizard({
           Cliente {createdMember?.fullName} creado correctamente.
         </p>
       </div>
+      {avisoSicar && (
+        <p
+          role={avisoSicar.tipo === "error" ? "alert" : "status"}
+          className={`rounded-md px-4 py-2.5 font-sans text-sm ${avisoSicar.tipo === "error" ? "bg-amber-50 text-amber-900" : "bg-green-50 text-green-800"}`}
+        >
+          {avisoSicar.texto}
+        </p>
+      )}
 
       <div className="rounded-md border-2 border-brand-orange/50 bg-brand-orange/5 p-4">
         <p className="font-sans text-sm font-semibold uppercase tracking-wide text-brand-black">

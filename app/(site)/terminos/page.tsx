@@ -32,7 +32,7 @@ export default function TerminosPage() {
       <LegalPageHeader
         title="Términos y Condiciones"
         subtitle="Condiciones generales de uso y compra en la tienda en línea de Ferretería 57"
-        lastUpdated="20 de octubre de 2026"
+        lastUpdated="18 de diciembre de 2026"
       />
 
       <LegalArticle>
@@ -171,7 +171,24 @@ export default function TerminosPage() {
           el movimiento se muestra en el historial de su cuenta.
         </LegalP>
 
-        <LegalH3>6.5 Derechos del consumidor</LegalH3>
+        <LegalH3>6.5 Puntos de Club 57 por compras en sucursal</LegalH3>
+        <LegalP>
+          Las compras hechas en las sucursales de Ferretería 57 también suman puntos de Club 57, con las mismas reglas
+          y la misma configuración vigente que las compras en línea. Ferretería 57 carga cada semana las ventas de la
+          semana anterior registradas en su sistema de punto de venta: las compras hechas a nombre de un cliente cuya
+          clave esté ligada a una cuenta de Club 57 suman puntos de forma automática, y el miembro recibe un correo con
+          el resumen. Los puntos quedan pendientes durante el periodo de espera del programa antes de poder canjearse.
+        </LegalP>
+        <LegalP>
+          Si la clave se liga después de la compra, se asignan los puntos de las compras de los 7 días anteriores que ya
+          estén cargadas. Las compras registradas como «Público en general» pueden sumar puntos si el miembro registra su
+          ticket (folio, fecha y total) en su cuenta dentro de los 30 días siguientes a la compra, con un máximo de 10
+          tickets por cuenta cada 7 días. Cada ticket suma una sola vez y solo a una cuenta; un ticket emitido a nombre de
+          otro cliente no puede registrarse. Si la venta se cancela o se devuelve, los puntos se descuentan conforme al
+          punto 6.4.
+        </LegalP>
+
+        <LegalH3>6.6 Derechos del consumidor</LegalH3>
         <LegalP>
           Nada de lo establecido en esta política limita o excluye los derechos que le corresponden como
           consumidor conforme a la Ley Federal de Protección al Consumidor (LFPC) y demás disposiciones aplicables

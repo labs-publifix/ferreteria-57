@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Club57RegisterPurchaseForm } from "@/components/admin/Club57RegisterPurchaseForm";
+import { ClavesSicarCard } from "@/components/admin/tienda/ClavesSicarCard";
+import { clavesDelMiembro } from "@/lib/club57/tienda/clavesMiembro";
 import { Club57StaffLedgerHistory, type Club57StaffLedgerRow } from "@/components/admin/Club57StaffLedgerHistory";
 import { createClient } from "@/lib/supabase/server";
 import { todayInStoreTimezone } from "@/lib/marketing/visibility";
@@ -14,7 +16,7 @@ interface MemberDetail {
   email: string;
   phone: string;
   referral_code: string;
-  origen_alta: "vendedor" | "autoregistro";
+  origen_alta: "vendedor" | "autoregistro" | "sucursal";
   created_at: string;
 }
 
@@ -23,6 +25,7 @@ const dateFormatter = new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", ti
 const ORIGEN_LABEL: Record<MemberDetail["origen_alta"], string> = {
   vendedor: "Alta manual (vendedor)",
   autoregistro: "Autoregistro",
+  sucursal: "Registro en sucursal (QR)",
 };
 
 // Misma pantalla que /admin/lealtad/clientes/[id] — la diferencia la hace
@@ -58,6 +61,7 @@ export default async function VendedorClienteDetailPage({ params }: { params: { 
   const montoPorPunto = config?.monto_por_punto ? Number(config.monto_por_punto) : 50;
 
   const memberDetail = member as MemberDetail;
+  const clavesSicar = await clavesDelMiembro(supabase, memberDetail.id);
   const ledgerRows = ((ledger ?? []) as Club57StaffLedgerRow[]).map((row) => ({
     ...row,
     monto: row.monto === null ? null : Number(row.monto),
@@ -128,7 +132,19 @@ export default async function VendedorClienteDetailPage({ params }: { params: { 
       </div>
 
       <div className="rounded-lg bg-white p-5 shadow-sm">
-        <h2 className="mb-3 font-display text-base uppercase text-brand-slate">Registrar compra en tienda</h2>
+        <h2 className="mb-1 font-display text-base uppercase text-brand-slate">Cliente en SICAR</h2>
+        <p className="mb-3 font-sans text-sm text-brand-slate/70">
+          Con su clave ligada, sus compras en tienda suman puntos en la carga semanal. Para quitar una clave, pide ayuda a
+          Operaciones.
+        </p>
+        <ClavesSicarCard memberId={memberDetail.id} claves={clavesSicar} puedeQuitar={false} />
+      </div>
+
+      <div className="rounded-lg bg-white p-5 shadow-sm">
+        <h2 className="mb-1 font-display text-base uppercase text-brand-slate">Registrar compra en tienda</h2>
+        <p className="mb-3 font-sans text-sm text-brand-slate/70">
+          Solo para compras que no pasan por SICAR. Las ventas de SICAR suman solas con la carga semanal.
+        </p>
         <Club57RegisterPurchaseForm memberId={memberDetail.id} />
       </div>
 
