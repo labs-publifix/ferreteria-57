@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FileSpreadsheet, QrCode, Ticket, Upload, UserPlus, Users } from "lucide-react";
+import { FileSpreadsheet, Mail, QrCode, Ticket, Upload, UserPlus, Users } from "lucide-react";
 import { buttonClassName } from "@/components/ui";
 import { DeshacerCargaButton } from "@/components/admin/tienda/DeshacerCargaButton";
 import { createClient } from "@/lib/supabase/server";
@@ -146,6 +146,10 @@ export default async function ComprasEnTiendaPage() {
         <Link href="/admin/lealtad/tienda/qr" className={buttonClassName("secondary")}>
           <QrCode className="size-4" aria-hidden="true" />
           QR de la sucursal
+        </Link>
+        <Link href="/admin/lealtad/tienda/correos" className={buttonClassName("secondary")}>
+          <Mail className="size-4" aria-hidden="true" />
+          Correos
         </Link>
       </div>
 
