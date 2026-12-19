@@ -13,6 +13,7 @@ import { ORDER_STATUS_BADGE_CLASS, orderStatusLabel, type FulfillmentType, type 
 import { Club57ItemQuickView } from "@/components/account/Club57ItemQuickView";
 import { Club57OrderDetailModal, type Club57OrderItemRow } from "@/components/account/Club57OrderDetailModal";
 import { MisGuias } from "./MisGuias";
+import { TicketsTienda, type MiTicketTienda } from "./TicketsTienda";
 import { EmpresarialPanel, type MiCreditoEmpresa, type MiDescuento, type MiVinculoEmpresa } from "./EmpresarialPanel";
 import { Club57PartnersDirectory } from "./Club57PartnersDirectory";
 import type { SociosCuenta } from "@/lib/club57/socios/member";
@@ -92,6 +93,7 @@ const REDEMPTION_ESTADO_STYLE: Record<string, string> = {
 const TABS = [
   { id: "puntos", label: "Historial de compras y puntos" },
   { id: "pedidos", label: "Mis pedidos" },
+  { id: "tienda", label: "Compras en tienda" },
   { id: "catalogo", label: "Catálogo de canje" },
   { id: "socios", label: "Socios Comerciales" },
   { id: "empresarial", label: "Empresarial" },
@@ -123,6 +125,7 @@ export function Club57MemberPanel({
   empresarial = [],
   creditoEmpresa = null,
   descuentosEmpresa = [],
+  ticketsTienda = [],
 }: {
   referralCode: string | null;
   saldoDisponible: number;
@@ -147,6 +150,8 @@ export function Club57MemberPanel({
   creditoEmpresa?: MiCreditoEmpresa | null;
   /** Club 57 Empresarial: calendario e historial de descuentos de nómina. */
   descuentosEmpresa?: MiDescuento[];
+  /** Compras en tienda: tickets que registró el miembro. */
+  ticketsTienda?: MiTicketTienda[];
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -155,6 +160,8 @@ export function Club57MemberPanel({
   const [activeTab, setActiveTab] = useState(() =>
     searchParams.get("tab") === "socios"
       ? "socios"
+      : searchParams.get("tab") === "tienda"
+        ? "tienda"
       : searchParams.get("tab") === "empresarial"
         ? "empresarial"
         : CATALOG_URL_PARAMS.some((param) => searchParams.has(param))
@@ -685,6 +692,11 @@ export function Club57MemberPanel({
                           {row.producto_nombre && (
                             <span className="block text-xs text-brand-slate/70">{row.producto_nombre}</span>
                           )}
+                          {row.referencia &&
+                            (row.tipo === "compra_tienda" ||
+                              (row.tipo === "cancelacion_compra" && correccion?.compraAnulada?.tipo === "compra_tienda")) && (
+                              <span className="block text-xs text-brand-slate/70">{row.referencia}</span>
+                            )}
                           {correccion?.estadoCompra && (
                             <span className="mt-1 block">
                               <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-800">
@@ -731,6 +743,10 @@ export function Club57MemberPanel({
             </div>
           )}
         </div>
+      </TabPanel>
+
+      <TabPanel id="tienda" idPrefix="cuenta" activeId={activeTab}>
+        <TicketsTienda tickets={ticketsTienda} hoy={hoy} montoPorPunto={montoPorPunto} />
       </TabPanel>
 
       <TabPanel id="socios" idPrefix="cuenta" activeId={activeTab}>

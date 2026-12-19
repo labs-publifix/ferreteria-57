@@ -20,6 +20,12 @@ const SECTIONS = [
     icon: Users,
   },
   {
+    href: "/admin/lealtad/tienda",
+    label: "Compras en tienda",
+    description: "Carga semanal de SICAR, catálogo de clientes, tickets y oportunidades de afiliación.",
+    icon: Store,
+  },
+  {
     href: "/admin/lealtad/empresas",
     label: "Empresas",
     description: "Club 57 Empresarial: solicitudes de afiliación, convenios, códigos y estado de cada empresa.",

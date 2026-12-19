@@ -69,7 +69,16 @@ function FormField({
 // dónde regresar después de entrar o registrarse — p. ej. el artículo del
 // blog desde el que se pidió la guía. Sin `next`, todo sigue igual:
 // refresh() y el visitante se queda en /cuenta.
-export function AuthTabs({ next = null, initialTab = "login" }: { next?: string | null; initialTab?: Tab } = {}) {
+export function AuthTabs({
+  next = null,
+  initialTab = "login",
+  origen,
+}: {
+  next?: string | null;
+  initialTab?: Tab;
+  /** «sucursal»: la persona llegó por el QR de la caja (se guarda como origen del alta). */
+  origen?: "sucursal";
+} = {}) {
   const [tab, setTab] = useState<Tab>(initialTab);
   const tabListId = useId();
 
@@ -89,7 +98,7 @@ export function AuthTabs({ next = null, initialTab = "login" }: { next?: string 
         </TabButton>
       </div>
 
-      {tab === "login" ? <LoginPanel next={next} /> : <SignupForm next={next} />}
+      {tab === "login" ? <LoginPanel next={next} /> : <SignupForm next={next} origen={origen} />}
     </div>
   );
 }
@@ -214,7 +223,7 @@ function LoginForm({ next, onForgotPassword }: { next: string | null; onForgotPa
   );
 }
 
-function SignupForm({ next }: { next: string | null }) {
+function SignupForm({ next, origen }: { next: string | null; origen?: "sucursal" }) {
   const router = useRouter();
   const nameId = useId();
   const emailId = useId();
@@ -291,6 +300,7 @@ function SignupForm({ next }: { next: string | null }) {
       options: {
         data: {
           full_name: fullName,
+          ...(origen === "sucursal" ? { origen_alta: "sucursal" } : {}),
           ...(trimmedReferralCode ? { referred_by_code: trimmedReferralCode } : {}),
           ...(empresa
             ? {

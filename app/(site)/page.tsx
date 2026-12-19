@@ -5,6 +5,7 @@ import { BlogHomeSection } from "@/components/blog/BlogHomeSection";
 import { BrandLogos } from "@/components/home/BrandLogos";
 import { CategoryGrid } from "@/components/home/CategoryGrid";
 import { FeaturedProducts } from "@/components/home/FeaturedProducts";
+import { InStorePointsSection } from "@/components/home/InStorePointsSection";
 import { LoyaltySection } from "@/components/home/LoyaltySection";
 import { PartnersTeaser } from "@/components/home/PartnersTeaser";
 import { PromoRail } from "@/components/home/PromoRail";
@@ -149,6 +150,10 @@ export default async function HomePage() {
           </div>
           <LoyaltySection />
         </section>
+
+        {/* Compras en tienda justo después de Club 57: la invitación de
+            arriba se vuelve concreta para quien compra en sucursal. */}
+        <InStorePointsSection />
 
         {/* Directorio de socios comerciales justo después de Club 57: los
             datos de contacto son un beneficio de la membresía, así que el

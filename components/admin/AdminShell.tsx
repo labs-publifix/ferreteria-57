@@ -74,7 +74,7 @@ export function AdminShell({
           ancho es la misma duración que el padding de <main> para que
           ambos se muevan juntos, sin espacio muerto momentáneo. */}
       <aside
-        className={`fixed inset-y-0 left-0 z-30 hidden flex-col bg-brand-slate transition-[width] duration-200 motion-reduce:transition-none md:flex ${
+        className={`fixed inset-y-0 left-0 z-30 hidden flex-col bg-brand-slate transition-[width] duration-200 motion-reduce:transition-none md:flex print:!hidden ${
           collapsed ? COLLAPSED_WIDTH : EXPANDED_WIDTH
         }`}
       >
@@ -89,7 +89,7 @@ export function AdminShell({
       </aside>
 
       {/* Topbar: solo antes de md, con el botón que abre el drawer. */}
-      <header className="flex items-center gap-3 border-b border-brand-slate/10 bg-white px-4 py-3 md:hidden">
+      <header className="flex items-center gap-3 border-b border-brand-slate/10 bg-white px-4 py-3 md:hidden print:hidden">
         <button
           type="button"
           onClick={() => setMenuOpen(true)}
@@ -144,7 +144,7 @@ export function AdminShell({
       )}
 
       <main
-        className={`p-4 transition-[padding] duration-200 motion-reduce:transition-none sm:p-6 lg:p-8 ${
+        className={`p-4 transition-[padding] duration-200 motion-reduce:transition-none sm:p-6 lg:p-8 print:!p-0 ${
           collapsed ? COLLAPSED_PADDING : EXPANDED_PADDING
         }`}
       >
