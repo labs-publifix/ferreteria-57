@@ -434,10 +434,12 @@ export function buildCorteCerradoEmail(data: {
   periodo: string;
   total: number;
   pedidos: number;
-  revisionHasta: string;
+  /** Días naturales para pagar desde que llega la factura (convenio). */
+  plazoDias: number | null;
   url: string;
 }): { subject: string; html: string } {
   const firstName = data.responsableNombre.split(" ")[0] || data.responsableNombre;
+  const plazo = data.plazoDias === null ? null : `${data.plazoDias} ${data.plazoDias === 1 ? "día natural" : "días naturales"}`;
   const body =
     data.destino === "empresa"
       ? `
@@ -447,22 +449,24 @@ export function buildCorteCerradoEmail(data: {
     </p>
     ${aviso(`${data.pedidos} ${data.pedidos === 1 ? "pedido" : "pedidos"}`, `Total del corte: ${pesos(data.total)}`)}
     <p style="margin:0 0 4px; font-size:14px; color:${COLOR_BLACK};">
-      Revísalo en tu portal: descarga el PDF y los Excel, y da tu conformidad u observa algún pedido a más tardar el
-      <strong>${escapeHtml(data.revisionHasta)}</strong>. Si no hay observaciones, se toma como conforme y emitimos la factura.
+      Descarga el PDF y los Excel desde tu portal. En breve te enviamos la factura${
+        plazo ? `: desde que la recibes tienes <strong>${escapeHtml(plazo)}</strong> para pagarla, fines de semana incluidos` : ""
+      }.
     </p>
-    ${boton(data.url, "Revisar estado de cuenta")}`
+    ${boton(data.url, "Ver estado de cuenta")}
+    <p style="margin:0; font-size:12px; color:${COLOR_SLATE};">Si el pago no se registra a tiempo, las compras con cargo a tu empresa se pausan hasta recibirlo.</p>`
       : `
     <h1 style="margin:0 0 16px; font-size:18px; color:${COLOR_BLACK};">Corte cerrado · ${escapeHtml(data.empresa)}</h1>
     ${aviso(`Periodo ${data.periodo}`, `${pesos(data.total)} · ${data.pedidos} ${data.pedidos === 1 ? "pedido" : "pedidos"}`)}
     <p style="margin:0 0 4px; font-size:14px; color:${COLOR_BLACK};">
-      La empresa tiene hasta el ${escapeHtml(data.revisionHasta)} para dar su conformidad u observar. Después se registra la factura en el panel.
+      Emite la factura hoy y regístrala en el panel: al registrarla se envía a la empresa y su plazo de pago${plazo ? ` (${escapeHtml(plazo)})` : ""} corre desde ese día.
     </p>
-    ${boton(data.url, "Ver en el panel")}`;
+    ${boton(data.url, "Registrar factura")}`;
   return {
     subject:
       data.destino === "empresa"
         ? `Tu estado de cuenta de Club 57 Empresarial está listo (${data.periodo})`
-        : `Corte cerrado: ${data.empresa} · ${pesos(data.total)}`,
+        : `Corte cerrado: ${data.empresa} · ${pesos(data.total)} · registrar factura`,
     html: renderEmailLayout(body),
   };
 }
@@ -476,6 +480,8 @@ export function buildCorteMovimientoEmail(data: {
   folio: string | null;
   monto: number;
   fechaLimite: string | null;
+  /** Días naturales del plazo de pago (convenio). */
+  plazoDias?: number | null;
   reactivada: boolean;
   url: string;
 }): { subject: string; html: string } {
@@ -488,7 +494,9 @@ export function buildCorteMovimientoEmail(data: {
       Registramos la factura del corte ${escapeHtml(data.periodo)} de Club 57 Empresarial de ${escapeHtml(data.empresa)}.
     </p>
     ${aviso(`Factura ${data.folio ?? ""}`, `${pesos(data.monto)}${data.fechaLimite ? ` · paga a más tardar el ${data.fechaLimite}` : ""}`)}
-    <p style="margin:0 0 4px; font-size:14px; color:${COLOR_BLACK};">Puedes descargarla desde tu portal.</p>
+    <p style="margin:0 0 4px; font-size:14px; color:${COLOR_BLACK};">
+      ${data.plazoDias !== null && data.plazoDias !== undefined ? `Tienes ${data.plazoDias} ${data.plazoDias === 1 ? "día natural" : "días naturales"} para pagarla, fines de semana incluidos. ` : ""}Puedes descargarla desde tu portal, donde también ves cuántos días te quedan.
+    </p>
     ${boton(data.url, "Ver estados de cuenta")}
     <p style="margin:0; font-size:12px; color:${COLOR_SLATE};">Si el pago no se registra a tiempo, las compras con cargo a tu empresa se pausan hasta recibirlo.</p>`
       : `

@@ -264,7 +264,7 @@ export function validarConvenio(
 export const CONVENIO_SUGERIDO: ConvenioInput = {
   limite_credito: "",
   dia_corte: "0",
-  plazo_pago_dias: "15",
+  plazo_pago_dias: "5",
   plazo_autorizacion_dias: "5",
   exige_numero_empleado: false,
   nomina_frecuencia: "quincenal",

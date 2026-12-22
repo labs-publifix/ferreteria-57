@@ -12,7 +12,7 @@ import { procesarCortesDiario } from "@/lib/club57/empresas/cortesNotificaciones
 // con cargo a empresa que no se autorizaron a tiempo, recuerda a cada
 // empresa los que siguen en espera, aplica las nóminas que no se
 // confirmaron en 3 días hábiles, avisa de las nóminas que se acercan y
-// lleva el corte mensual (cierre, conformidad tácita y pagos vencidos). Protegido con
+// lleva el corte mensual (cierre para facturar y pagos vencidos). Protegido con
 // CRON_SECRET (Vercel lo manda como "Authorization: Bearer <secreto>");
 // sin secreto configurado responde 401 siempre.
 //

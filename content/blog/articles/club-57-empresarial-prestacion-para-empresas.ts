@@ -23,7 +23,7 @@ export default defineArticle({
   cluster: "marca-y-club-57",
   pillar: false,
   publishAt: "2026-11-26T00:00:00-06:00",
-  updatedAt: "2026-11-26T00:00:00-06:00",
+  updatedAt: "2026-12-22T00:00:00-06:00",
   intro:
     "**Club 57 Empresarial** es el programa de Ferretería 57 para que los colaboradores de una empresa compren herramienta y material en la tienda en línea **con cargo a su empresa**, sin pagar en el momento. La empresa autoriza cada pedido, lo recupera vía nómina en los descuentos que acuerde y paga a Ferretería 57 una sola factura al mes. Es una prestación que tu equipo usa en su casa y en su trabajo, y que Recursos Humanos controla desde un portal propio. Aquí te explicamos qué gana tu empresa, cómo funciona paso a paso y cómo unirte.",
   blocks: [
@@ -121,7 +121,7 @@ export default defineArticle({
     { type: "h2", text: "El corte mensual y la factura" },
     {
       type: "p",
-      text: "Cada mes, en el día de corte del convenio, todas las compras autorizadas se juntan en un **estado de cuenta**. Lo descargas en PDF y en Excel y tienes unos días hábiles para dar tu conformidad u observar algún pedido; si no hay observaciones en ese plazo, el corte se da por conforme. Con eso Ferretería 57 emite la factura por sus medios habituales y la puedes descargar en PDF y XML desde tu portal.",
+      text: "Cada mes, en el día de corte del convenio, todas las compras autorizadas se juntan en un **estado de cuenta**. Al día siguiente del corte lo descargas en PDF y en Excel y Ferretería 57 te envía la factura, que también descargas en PDF y XML desde tu portal. Desde que la recibes tienes los días naturales de tu convenio para pagarla (por ejemplo, 5 días, fines de semana incluidos), y el portal te muestra cuántos te quedan.",
     },
     {
       type: "p",

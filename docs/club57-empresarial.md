@@ -7,7 +7,7 @@ Programa para que los colaboradores de una empresa compren en la tienda en líne
 | Quién | Dónde | Qué hace |
 |---|---|---|
 | Ferretería 57 (admin y operador) | Panel → Club 57 → Empresas | Aprueba solicitudes, define el convenio, da acceso al responsable, cierra cortes, responde observaciones, registra factura y pago, suspende o reactiva |
-| Responsable de la empresa (normalmente RH) | `/empresa` (Portal Empresa) | Aprueba colaboradores y su línea, autoriza pedidos, confirma cada nómina, revisa y da conformidad al estado de cuenta |
+| Responsable de la empresa (normalmente RH) | `/empresa` (Portal Empresa) | Aprueba colaboradores y su línea, autoriza pedidos, confirma cada nómina, recibe el estado de cuenta y paga la factura en su plazo |
 | Colaborador | `/cuenta` → pestaña **Empresarial** y checkout | Se vincula con el código, compra con «Cargo a mi empresa», ve su crédito, sus pedidos y sus descuentos |
 
 ## 1. Antes del piloto (checklist técnico)
@@ -39,7 +39,7 @@ Haz el recorrido completo con **cuentas del equipo**, nunca con clientes reales.
    - aparezca en Panel → Pedidos como «Autorizado · Cargo a empresa»;
    - en **Nómina** se vean sus descuentos;
    - en **Mi cuenta** se vea el crédito.
-8. En la ficha de la empresa pulsa **Cerrar corte ahora**. En el portal descarga el PDF y los Excel y da tu conformidad.
+8. En la ficha de la empresa pulsa **Cerrar corte ahora**. Registra la factura de prueba y en el portal revisa la tarjeta «Por pagar» con su fecha límite.
 9. Registra una factura de prueba con PDF y XML pequeños y comprueba que se descargan desde el portal. Después registra el pago.
 10. En el portal, pestaña **Puntos**, confirma que los puntos de la empresa quedaron disponibles y canjea un artículo de prueba. Márcalo como entregado en Lealtad → Canjes. Luego da de baja la empresa de prueba.
 
@@ -67,8 +67,7 @@ La tarea diaria:
 
 - cancela los pedidos que la empresa no autorizó a tiempo y le manda un resumen de lo pendiente;
 - aplica las nóminas que no se confirmaron en 3 días hábiles y avisa de las que vienen en 3 días;
-- cierra los cortes cuyo día de corte ya pasó y avisa que el estado de cuenta está listo;
-- da conformidad tácita a los cortes sin observaciones después de 3 días hábiles;
+- cierra los cortes cuyo día de corte ya pasó, los deja **por facturar** (sin revisión) y avisa a la empresa y a Ferretería 57;
 - suspende a las empresas con pago vencido y avisa al responsable y a cada colaborador.
 
 ### Ferretería 57
@@ -77,8 +76,8 @@ La tarea diaria:
   - Un pedido «En espera de autorización» **no se prepara** y solo se puede cancelar.
   - Al autorizarse se prepara igual que cualquier pedido. No se cobra al entregar: **pide identificación**.
 - **Cortes y facturación** (Panel → Empresas → Cortes y facturación):
-  - **En revisión:** responder observaciones. Si un pedido no corresponde, cancélalo en Pedidos antes de facturar.
-  - **Por facturar:** emitir la factura por los medios habituales con base en el estado de cuenta y registrarla (folio, fecha, monto, PDF y XML).
+  - **Por facturar:** emitir la factura el mismo día (el día siguiente al corte) con base en el estado de cuenta y registrarla (folio, fecha, monto, PDF y XML). Al registrarla se avisa a la empresa y su plazo de pago corre desde ese día en **días naturales**: con 5 días, una factura del día 1 se paga a más tardar el día 6.
+  - Si un pedido no corresponde, cancélalo en Pedidos: si ya se facturó, su monto queda como saldo a favor en el siguiente corte.
   - **Por cobrar / Vencidos:** registrar el pago. La empresa se reactiva sola si estaba suspendida por ese pago.
 - **Canjes de puntos de empresas** (Panel → Club 57 → Canjes, sección «Canjes de empresas»): preparar el artículo, entregarlo en tienda y marcarlo como entregado. Si se cancela, los puntos regresan a la empresa.
 
@@ -86,7 +85,7 @@ La tarea diaria:
 
 - **Pedidos:** autorizar o rechazar con motivo (uno por uno o en bloque).
 - **Nómina:** descargar el Excel antes de cada fecha de pago. Después confirmar lo que se descontó: «Se aplicó», «Monto distinto» o «No se aplicó». Lo que falte pasa a la siguiente nómina del colaborador.
-- **Estados de cuenta:** dar conformidad u observar un pedido. Pagar la factura antes de la fecha límite.
+- **Estados de cuenta:** descargar el estado de cuenta y la factura. La tarjeta «Por pagar» muestra la fecha límite y los días que quedan.
 - **Empleados:** aprobar, ajustar la línea y dar de baja. En las bajas, el saldo pendiente queda indicado para el finiquito.
 - **Puntos:** ver el saldo de puntos de la empresa y canjearlos por artículos del catálogo de canje.
 

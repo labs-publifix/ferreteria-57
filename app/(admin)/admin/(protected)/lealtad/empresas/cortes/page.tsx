@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { ESTADO_CICLO_CLASS, ESTADO_CICLO_LABEL, fechaCorta, mapCiclo, periodoLabel, type EstadoCiclo } from "@/lib/club57/empresas/cortes";
-import { ultimoDiaPlazo } from "@/lib/club57/empresas/pedidos";
 
 export const metadata: Metadata = { title: "Cortes · Club 57 Empresarial — Panel de administración" };
 
@@ -10,8 +9,7 @@ const pesos = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN
 
 const FILTROS: { id: string; label: string; estados: EstadoCiclo[] }[] = [
   { id: "pendientes", label: "Por atender", estados: ["revision", "conciliado", "facturado", "vencido"] },
-  { id: "revision", label: "En revisión", estados: ["revision"] },
-  { id: "conciliado", label: "Por facturar", estados: ["conciliado"] },
+  { id: "conciliado", label: "Por facturar", estados: ["revision", "conciliado"] },
   { id: "facturado", label: "Por cobrar", estados: ["facturado"] },
   { id: "vencido", label: "Vencidos", estados: ["vencido"] },
   { id: "abierto", label: "En curso", estados: ["abierto"] },
@@ -32,11 +30,8 @@ export default async function CortesAdminPage({ searchParams }: { searchParams: 
       case "abierto":
         return `Cierra el ${fechaCorta(c.periodo_fin)}`;
       case "revision":
-        return c.observaciones_abiertas > 0
-          ? `${c.observaciones_abiertas} observaciones por resolver`
-          : `Revisión de la empresa hasta el ${c.revision_vence_at ? ultimoDiaPlazo(c.revision_vence_at) : "—"}`;
       case "conciliado":
-        return "Registrar factura";
+        return c.observaciones_abiertas > 0 ? `Registrar factura · ${c.observaciones_abiertas} observaciones por resolver` : "Registrar factura hoy";
       case "facturado":
         return `Cobrar · vence el ${c.pago_vence ? fechaCorta(c.pago_vence) : "—"}`;
       case "vencido":
@@ -54,8 +49,8 @@ export default async function CortesAdminPage({ searchParams }: { searchParams: 
         </Link>
         <h1 className="mt-2 font-display text-xl uppercase text-brand-slate sm:text-2xl">Cortes y facturación</h1>
         <p className="mt-1 max-w-prose font-sans text-sm text-brand-slate/70">
-          Cada empresa cierra su corte el día de su convenio. La empresa revisa su estado de cuenta, se registra la factura y luego el
-          pago; si el pago vence, la empresa se suspende sola.
+          Cada empresa cierra su corte el día de su convenio y al día siguiente recibe su estado de cuenta. Registra la factura ese mismo
+          día: el plazo de pago (días naturales) corre desde que la empresa la recibe. Si el pago vence, la empresa se suspende sola.
         </p>
       </div>
 

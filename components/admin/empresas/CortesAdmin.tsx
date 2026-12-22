@@ -52,7 +52,11 @@ function CorteAdmin({ empresaId, ciclo, observaciones }: { empresaId: string; ci
     const r = await cerrarCorte(ciclo.id, empresaId);
     setOcupado(false);
     if (r.error) return setError(r.error);
-    setMensaje(r.resultado === "revision" ? "Corte cerrado: avisamos a la empresa que su estado de cuenta está listo." : "Corte cerrado sin cargos.");
+    setMensaje(
+      r.resultado === "conciliado"
+        ? "Corte cerrado: avisamos a la empresa que su estado de cuenta está listo. Registra la factura hoy: su plazo de pago corre desde que la recibe."
+        : "Corte cerrado sin cargos."
+    );
     router.refresh();
   }
 
@@ -108,13 +112,13 @@ function CorteAdmin({ empresaId, ciclo, observaciones }: { empresaId: string; ci
           </button>
         </div>
       )}
-      {(ciclo.estado === "conciliado" || ciclo.estado === "facturado") && <FacturaForm ciclo={ciclo} empresaId={empresaId} />}
+      {(ciclo.estado === "revision" || ciclo.estado === "conciliado" || ciclo.estado === "facturado") && <FacturaForm ciclo={ciclo} empresaId={empresaId} />}
       {(ciclo.estado === "facturado" || ciclo.estado === "vencido") && <PagoForm ciclo={ciclo} empresaId={empresaId} />}
 
       <ConfirmDialog
         open={confirmarCierre}
         title="¿Cerrar el corte ahora?"
-        description="El estado de cuenta queda listo para que la empresa lo revise (3 días hábiles). Las compras que se autoricen después entran al siguiente corte."
+        description="El estado de cuenta queda listo y se avisa a la empresa; después registra la factura. Las compras que se autoricen después entran al siguiente corte."
         confirmLabel="Cerrar corte"
         onConfirm={cerrar}
         onCancel={() => setConfirmarCierre(false)}
@@ -172,7 +176,7 @@ function ObservacionItem({ observacion, empresaId }: { observacion: ObservacionA
 function FacturaForm({ ciclo, empresaId }: { ciclo: Ciclo; empresaId: string }) {
   const router = useRouter();
   const id = useId();
-  const [abierto, setAbierto] = useState(ciclo.estado === "conciliado");
+  const [abierto, setAbierto] = useState(ciclo.estado === "conciliado" || ciclo.estado === "revision");
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -198,7 +202,10 @@ function FacturaForm({ ciclo, empresaId }: { ciclo: Ciclo; empresaId: string }) 
   return (
     <form action={enviar} className="mt-3 rounded-md border border-brand-slate/15 p-3">
       <p className="font-sans text-sm font-semibold text-brand-black">Registrar factura</p>
-      <p className="font-sans text-xs text-brand-slate">Emítela por tus medios habituales con base en el estado de cuenta y registra aquí sus datos.</p>
+      <p className="font-sans text-xs text-brand-slate">
+        Emítela por tus medios habituales con base en el estado de cuenta y registra aquí sus datos. Al registrarla se envía a la empresa y
+        su plazo de pago (días naturales del convenio) corre desde hoy.
+      </p>
       <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div>
           <label htmlFor={`${id}-f`} className={labelClass}>Folio</label>

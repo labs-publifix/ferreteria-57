@@ -45,7 +45,7 @@ export default async function PortalEmpresaLayout({ children }: { children: Reac
     supabase.rpc("club57_portal_descuentos"),
     supabase.rpc("club57_portal_ciclos"),
   ]);
-  const cortesPorRevisar = ((ciclos ?? []) as { estado: string }[]).filter((c) => c.estado === "revision" || c.estado === "vencido").length;
+  const cortesPorRevisar = ((ciclos ?? []) as { estado: string }[]).filter((c) => c.estado === "facturado" || c.estado === "vencido").length;
   const nominasPorConfirmar = agruparNominas(
     ((descuentos ?? []) as Record<string, unknown>[]).map(mapPortalDescuento),
     todayInStoreTimezone()

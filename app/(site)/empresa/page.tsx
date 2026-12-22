@@ -7,8 +7,7 @@ import { diaCorteLabel } from "@/lib/club57/empresas/datos";
 import { appUrl } from "@/lib/club57/empresas/notificaciones";
 import { agruparNominas, fechaNominaLabel, mapPortalDescuento } from "@/lib/club57/empresas/nomina";
 import { todayInStoreTimezone } from "@/lib/marketing/visibility";
-import { fechaCorta, mapCiclo, periodoLabel } from "@/lib/club57/empresas/cortes";
-import { ultimoDiaPlazo } from "@/lib/club57/empresas/pedidos";
+import { fechaLarga, mapCiclo, periodoLabel, plazoPago, restantesLabel } from "@/lib/club57/empresas/cortes";
 
 const pesos = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
 
@@ -24,11 +23,16 @@ export default async function PortalEmpresaInicio() {
     supabase.rpc("club57_empresa_credito", { p_empresa_id: empresa.id }),
   ]);
   const ciclos = ((ciclosData ?? []) as Record<string, unknown>[]).map(mapCiclo);
-  const cortesAtencion = ciclos.filter((c) => c.estado === "revision" || c.estado === "vencido" || c.estado === "facturado");
+  const hoy = todayInStoreTimezone();
+  // Lo que hay que pagar a Ferretería 57 y para cuándo (días naturales desde la factura).
+  const cortesPorPagar = ciclos
+    .filter((c) => ["revision", "conciliado", "facturado", "vencido"].includes(c.estado))
+    .sort((a, b) => a.periodo_fin.localeCompare(b.periodo_fin))
+    .map((c) => ({ ciclo: c, plazo: plazoPago(c, empresa.plazo_pago_dias, hoy) }));
   const credito = ((creditoData ?? []) as Record<string, unknown>[])[0];
   const nominas = agruparNominas(
     ((descuentosData ?? []) as Record<string, unknown>[]).map(mapPortalDescuento),
-    todayInStoreTimezone()
+    hoy
   );
   const proximaNomina = nominas.proximas[0] ?? null;
   const empleados = ((data ?? []) as Record<string, unknown>[]).map(mapPortalEmpleado);
@@ -66,24 +70,49 @@ export default async function PortalEmpresaInicio() {
         </Link>
       )}
 
-      {cortesAtencion.map((c) => (
-        <Link
-          key={c.id}
-          href="/empresa/cortes"
-          className={`flex items-center justify-between gap-3 rounded-lg border-l-4 bg-white px-4 py-3 font-sans text-sm text-brand-black shadow-sm hover:bg-brand-gray/50 ${
-            c.estado === "vencido" ? "border-red-600" : "border-brand-orange"
-          }`}
-        >
-          <span>
-            {c.estado === "revision"
-              ? `Revisa tu estado de cuenta del corte ${periodoLabel(c.periodo_inicio, c.periodo_fin)} (${pesos.format(c.total)}) antes del ${c.revision_vence_at ? ultimoDiaPlazo(c.revision_vence_at) : "—"}.`
-              : c.estado === "facturado"
-                ? `Factura ${c.factura_folio ?? ""} por ${pesos.format(c.factura_monto ?? 0)}: paga a más tardar el ${c.pago_vence ? fechaCorta(c.pago_vence) : "—"}.`
-                : `El pago del corte ${periodoLabel(c.periodo_inicio, c.periodo_fin)} está vencido: las compras con cargo a tu empresa están pausadas.`}
-          </span>
-          <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
-        </Link>
-      ))}
+      {cortesPorPagar.map(({ ciclo: c, plazo }) => {
+        const vencido = c.estado === "vencido" || (plazo !== null && plazo.restantes < 0);
+        return (
+          <Link
+            key={c.id}
+            href="/empresa/cortes"
+            className={`group flex flex-col gap-4 rounded-lg border-l-4 bg-white px-5 py-4 shadow-sm hover:bg-brand-gray/40 sm:flex-row sm:items-center sm:justify-between ${
+              vencido ? "border-red-600" : "border-brand-orange"
+            }`}
+          >
+            <span className="min-w-0">
+              <span className={`block font-sans text-xs font-semibold uppercase tracking-[0.16em] ${vencido ? "text-red-700" : "text-brand-orange"}`}>
+                {vencido ? "Pago vencido" : plazo?.estimado ? "Tu factura está en camino" : "Por pagar"} · Corte {periodoLabel(c.periodo_inicio, c.periodo_fin)}
+              </span>
+              <span className="mt-1 block font-sans text-base text-brand-black">
+                <strong className="font-display text-xl font-normal">{pesos.format(c.factura_monto ?? c.total)}</strong>
+                {plazo ? (
+                  <>
+                    {" · "}
+                    {vencido ? "el plazo terminó el " : plazo.estimado ? "tendrás hasta el " : "paga a más tardar el "}
+                    <strong className="font-semibold">{fechaLarga(plazo.vence)}</strong>
+                  </>
+                ) : null}
+              </span>
+              {vencido && (
+                <span className="mt-1 block font-sans text-sm text-red-700">Las compras con «Cargo a mi empresa» están pausadas hasta registrar tu pago.</span>
+              )}
+            </span>
+            <span className="flex shrink-0 items-center gap-3">
+              {plazo && (
+                <span
+                  className={`inline-flex items-baseline gap-2 rounded-md px-3 py-1.5 font-sans text-sm font-semibold ${
+                    vencido ? "bg-red-50 text-red-800" : plazo.restantes <= 1 ? "bg-brand-orange text-brand-black" : "bg-brand-gray text-brand-black"
+                  }`}
+                >
+                  {restantesLabel(plazo.restantes)}
+                </span>
+              )}
+              <ArrowRight className="size-4 text-brand-slate transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+            </span>
+          </Link>
+        );
+      })}
 
       {nominas.porConfirmar.map((n) => (
         <Link
@@ -157,7 +186,7 @@ export default async function PortalEmpresaInicio() {
           <div>
             <dt className="text-brand-slate/70">Plazo de pago</dt>
             <dd className="font-semibold text-brand-black">
-              {empresa.plazo_pago_dias === null ? "—" : `${empresa.plazo_pago_dias} días después de recibir la factura`}
+              {empresa.plazo_pago_dias === null ? "—" : `${empresa.plazo_pago_dias} días naturales desde que recibes la factura`}
             </dd>
           </div>
           <div>
