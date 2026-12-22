@@ -26,7 +26,7 @@ const money = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN
 const fechaHora = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", year: "numeric", timeZone: "America/Mexico_City" });
 
 export interface EstadoCuentaInput {
-  empresa: { nombre_comercial: string; razon_social: string; rfc: string | null };
+  empresa: { nombre_comercial: string; razon_social: string; rfc: string | null; plazo_pago_dias?: number | null };
   ciclo: {
     periodo_inicio: string;
     periodo_fin: string;
@@ -151,6 +151,9 @@ export async function renderEstadoCuentaPdf(input: EstadoCuentaInput): Promise<U
   const facturaInfo = [
     input.ciclo.factura_folio ? `Factura ${input.ciclo.factura_folio}${input.ciclo.factura_fecha ? ` del ${fechaCorta(input.ciclo.factura_fecha)}` : ""}` : null,
     input.ciclo.pago_vence && input.ciclo.estado !== "pagado" ? `Fecha límite de pago: ${fechaCorta(input.ciclo.pago_vence)}` : null,
+    !input.ciclo.pago_vence && input.ciclo.estado !== "pagado" && input.ciclo.estado !== "abierto" && input.empresa.plazo_pago_dias != null
+      ? `Plazo de pago: ${input.empresa.plazo_pago_dias} días naturales desde que recibes la factura`
+      : null,
     input.ciclo.pago_fecha ? `Pagado el ${fechaCorta(input.ciclo.pago_fecha)}` : null,
   ].filter(Boolean) as string[];
   if (facturaInfo.length) {

@@ -2,6 +2,7 @@ import { CortesManager, type ObservacionCorte } from "@/components/empresa/Corte
 import { getPortalEmpresa } from "@/lib/club57/empresas/portal";
 import { mapCiclo, mapCicloLinea, type CicloLinea } from "@/lib/club57/empresas/cortes";
 import { diaCorteLabel } from "@/lib/club57/empresas/datos";
+import { todayInStoreTimezone } from "@/lib/marketing/visibility";
 
 // Portal Empresa · Estados de cuenta del corte mensual con Ferretería 57.
 export default async function PortalEmpresaCortes() {
@@ -23,8 +24,8 @@ export default async function PortalEmpresaCortes() {
     );
   }
   const ciclos = ((ciclosData ?? []) as Record<string, unknown>[]).map(mapCiclo);
-  // Detalle (pedidos) de los cortes cerrados recientes: para observar y para
-  // mostrar el folio de cada observación.
+  // Detalle (pedidos) de los cortes cerrados recientes: para mostrar el folio
+  // de las observaciones que se registraron antes de quitar la revisión.
   const conDetalle = ciclos.filter((c) => c.estado !== "abierto").slice(0, 8);
   const detallesArr = await Promise.all(
     conDetalle.map(async (c) => {
@@ -38,14 +39,17 @@ export default async function PortalEmpresaCortes() {
   return (
     <div className="flex flex-col gap-6">
       <p className="max-w-prose font-sans text-sm text-brand-slate">
-        Cada corte ({diaCorteLabel(empresa.dia_corte).toLowerCase()}) reúne los pedidos que autorizaste. Revisa el estado de cuenta,
-        da tu conformidad u observa algún pedido; con eso emitimos la factura. Al registrar tu pago se libera tu crédito y los puntos
-        Club 57 de tu empresa.
+        Cada corte ({diaCorteLabel(empresa.dia_corte).toLowerCase()}) reúne los pedidos que autorizaste. Al día siguiente recibes tu
+        estado de cuenta y la factura
+        {empresa.plazo_pago_dias !== null ? `, y tienes ${empresa.plazo_pago_dias} días naturales para pagarla (fines de semana incluidos)` : ""}.
+        Al registrar tu pago se libera tu crédito y los puntos Club 57 de tu empresa.
       </p>
       <CortesManager
         ciclos={ciclos}
         detalles={detalles}
         observaciones={(obsData ?? []) as ObservacionCorte[]}
+        plazoDias={empresa.plazo_pago_dias}
+        hoy={todayInStoreTimezone()}
         credito={
           credito
             ? {

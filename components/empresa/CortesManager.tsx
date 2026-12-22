@@ -1,23 +1,21 @@
-"use client";
-
-import { useId, useState } from "react";
-import { useRouter } from "next/navigation";
+import type React from "react";
 import { Download, FileText } from "lucide-react";
-import { Button, buttonClassName, Modal, Select } from "@/components/ui";
-import { darConformidadCorte, observarPedidoCorte } from "@/app/(site)/empresa/actions";
+import { buttonClassName } from "@/components/ui";
 import {
   ESTADO_CICLO_CLASS,
   ESTADO_CICLO_LABEL,
   fechaCorta,
+  fechaLarga,
   periodoLabel,
+  plazoPago,
+  sumarDias,
   type Ciclo,
   type CicloLinea,
 } from "@/lib/club57/empresas/cortes";
-import { ultimoDiaPlazo } from "@/lib/club57/empresas/pedidos";
 
 const pesos = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
-const inputClass =
-  "min-h-11 w-full rounded-md border border-brand-slate/30 bg-white px-3 py-2.5 font-sans text-base text-brand-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-slate sm:text-sm";
+const fmtSemana = new Intl.DateTimeFormat("es-MX", { weekday: "short", timeZone: "UTC" });
+const diaSemana = (fecha: string) => fmtSemana.format(new Date(`${fecha}T12:00:00Z`)).replace(".", "");
 
 export interface ObservacionCorte {
   id: string;
@@ -48,21 +46,13 @@ export function DocumentosCorte({ ciclo }: { ciclo: Ciclo }) {
   );
 }
 
-/** Resumen del estado del ciclo (factura, pago, conformidad), común al portal y al panel. */
-export function EstadoCorteTexto({ ciclo }: { ciclo: Ciclo }) {
-  if (ciclo.estado === "revision") {
+/** Resumen del estado del ciclo (factura y pago), común al portal y al panel. */
+export function EstadoCorteTexto({ ciclo, plazoDias = null }: { ciclo: Ciclo; plazoDias?: number | null }) {
+  if (ciclo.estado === "revision" || ciclo.estado === "conciliado") {
     return (
       <p className="font-sans text-sm text-brand-black">
-        En revisión: conformidad u observaciones a más tardar el{" "}
-        <strong>{ciclo.revision_vence_at ? ultimoDiaPlazo(ciclo.revision_vence_at) : "—"}</strong>. Sin observaciones, se toma como
-        conforme.
-      </p>
-    );
-  }
-  if (ciclo.estado === "conciliado") {
-    return (
-      <p className="font-sans text-sm text-brand-black">
-        Conforme{ciclo.conformidad_tacita ? " (sin observaciones en el plazo)" : ""}. Ferretería 57 emitirá la factura.
+        Por facturar: Ferretería 57 envía la factura el día siguiente al corte
+        {plazoDias !== null ? ` y desde que llega hay ${plazoDias} días naturales para pagarla` : ""}.
       </p>
     );
   }
@@ -90,24 +80,35 @@ export function EstadoCorteTexto({ ciclo }: { ciclo: Ciclo }) {
   return null;
 }
 
-// Portal Empresa · Estados de cuenta: el corte en curso y los cerrados, con
-// sus documentos, la conformidad u observaciones, la factura y el pago.
+// Portal Empresa · Estados de cuenta: lo que hay que pagar y para cuándo
+// (arriba, en grande), el corte en curso y los cerrados con sus documentos.
 export function CortesManager({
   ciclos,
   detalles,
   observaciones,
   credito,
+  plazoDias,
+  hoy,
 }: {
   ciclos: Ciclo[];
   detalles: Record<string, CicloLinea[]>;
   observaciones: ObservacionCorte[];
   credito: { limite: number | null; comprometido: number; disponible: number } | null;
+  plazoDias: number | null;
+  hoy: string;
 }) {
   const abierto = ciclos.find((c) => c.estado === "abierto") ?? null;
   const cerrados = ciclos.filter((c) => c.estado !== "abierto");
+  const porPagar = cerrados
+    .filter((c) => ["revision", "conciliado", "facturado", "vencido"].includes(c.estado))
+    .sort((a, b) => a.periodo_fin.localeCompare(b.periodo_fin));
 
   return (
     <div className="flex flex-col gap-6">
+      {porPagar.map((ciclo) => (
+        <PagoCard key={ciclo.id} ciclo={ciclo} plazoDias={plazoDias} hoy={hoy} />
+      ))}
+
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="rounded-lg bg-white px-5 py-4 shadow-sm">
           <p className="font-sans text-xs text-brand-slate/70">Crédito disponible con Ferretería 57</p>
@@ -145,6 +146,7 @@ export function CortesManager({
               ciclo={ciclo}
               lineas={detalles[ciclo.id] ?? []}
               observaciones={observaciones.filter((o) => o.ciclo_id === ciclo.id)}
+              plazoDias={plazoDias}
             />
           ))}
         </ul>
@@ -153,32 +155,141 @@ export function CortesManager({
   );
 }
 
-function CorteCard({ ciclo, lineas, observaciones }: { ciclo: Ciclo; lineas: CicloLinea[]; observaciones: ObservacionCorte[] }) {
-  const router = useRouter();
-  const [observar, setObservar] = useState(false);
-  const [guardando, setGuardando] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const folio = (orderId: string) => lineas.find((l) => l.order_id === orderId)?.order_number ?? "Pedido";
-  const abiertas = observaciones.filter((o) => o.estado === "abierta").length;
+/** Texto bajo el número grande: «días te quedan», «es el último día»… */
+function cuentaRegresiva(restantes: number): string {
+  if (restantes > 1) return "días te quedan";
+  if (restantes === 1) return "día te queda";
+  if (restantes === 0) return "es el último día";
+  return restantes === -1 ? "día de atraso" : "días de atraso";
+}
 
-  async function conformidad() {
-    setGuardando(true);
-    setError(null);
-    const result = await darConformidadCorte(ciclo.id);
-    setGuardando(false);
-    if (result.error) {
-      setError(result.error);
-      return;
-    }
-    router.refresh();
-  }
+function PagoCard({ ciclo, plazoDias, hoy }: { ciclo: Ciclo; plazoDias: number | null; hoy: string }) {
+  const plazo = plazoPago(ciclo, plazoDias, hoy);
+  const vencido = ciclo.estado === "vencido" || (plazo !== null && plazo.restantes < 0);
+  const monto = ciclo.factura_monto ?? ciclo.total;
+  const titulo = `pago-${ciclo.id}`;
+  const urgente = plazo !== null && plazo.restantes <= 1;
+  const recibe = plazo ? sumarDias(plazo.vence, -plazo.dias.length) : "";
 
   return (
-    <li
-      className={`rounded-lg bg-white p-4 shadow-sm sm:p-5 ${
-        ciclo.estado === "revision" ? "border-l-4 border-brand-orange" : ciclo.estado === "vencido" ? "border-l-4 border-red-600" : ""
-      }`}
+    <section
+      aria-labelledby={titulo}
+      className={`overflow-hidden rounded-lg border-l-4 bg-white shadow-sm ${vencido ? "border-red-600" : "border-brand-orange"}`}
     >
+      <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-start sm:justify-between sm:p-6">
+        <div className="min-w-0">
+          <p className={`font-sans text-xs font-semibold uppercase tracking-[0.16em] ${vencido ? "text-red-700" : "text-brand-orange"}`}>
+            {vencido ? "Pago vencido" : plazo?.estimado ? "Tu factura está en camino" : "Por pagar"} · Corte{" "}
+            {periodoLabel(ciclo.periodo_inicio, ciclo.periodo_fin)}
+          </p>
+          <h2 id={titulo} className="mt-2 font-display text-3xl text-brand-black sm:text-4xl">
+            {pesos.format(monto)}
+          </h2>
+          {plazo ? (
+            <p className="mt-2 font-sans text-base text-brand-black sm:text-lg">
+              {vencido ? "El plazo terminó el " : plazo.estimado ? "Tendrás hasta el " : "Paga a más tardar el "}
+              <strong className="font-semibold">{fechaLarga(plazo.vence)}</strong>
+            </p>
+          ) : (
+            <p className="mt-2 font-sans text-base text-brand-black">Ferretería 57 te enviará la factura con su fecha límite de pago.</p>
+          )}
+          <p className="mt-1 font-sans text-sm text-brand-slate">
+            {vencido
+              ? "Las compras con «Cargo a mi empresa» están pausadas hasta que registremos tu pago."
+              : plazo?.estimado
+                ? "La fecha es la que tendrá si la factura llega hoy: el plazo corre desde que la recibes."
+                : ciclo.factura_folio
+                  ? `Factura ${ciclo.factura_folio}${ciclo.factura_fecha ? ` del ${fechaCorta(ciclo.factura_fecha)}` : ""}.`
+                  : null}
+          </p>
+        </div>
+
+        {plazo && (
+          <div
+            className={`flex shrink-0 items-center gap-3 rounded-lg px-4 py-3 sm:flex-col sm:items-end sm:gap-0 sm:text-right ${
+              vencido ? "bg-red-50 text-red-800" : urgente ? "bg-brand-orange text-brand-black" : "bg-brand-gray text-brand-black"
+            }`}
+          >
+            <p className="font-display text-4xl leading-none sm:text-5xl">{plazo.restantes === 0 ? "Hoy" : Math.abs(plazo.restantes)}</p>
+            <p className="font-sans text-sm font-semibold">{cuentaRegresiva(plazo.restantes)}</p>
+          </div>
+        )}
+      </div>
+
+      {plazo && plazo.dias.length > 0 && (
+        <div className="border-t border-brand-slate/10 px-5 pb-5 pt-4 sm:px-6">
+          <p className="font-sans text-xs font-semibold uppercase tracking-[0.14em] text-brand-slate/80">
+            Tus {plazo.dias.length} días para pagar · cuentan sábados y domingos
+          </p>
+          <ol
+            className="mt-3 grid grid-cols-[repeat(var(--dias),minmax(0,1fr))] gap-1.5 sm:grid-cols-[repeat(var(--dias-sm),minmax(0,1fr))] sm:gap-2"
+            style={{ "--dias": Math.min(plazo.dias.length, 7), "--dias-sm": Math.min(plazo.dias.length + 1, 8) } as React.CSSProperties}
+          >
+            {plazo.dias.length <= 7 && (
+              <li className="hidden min-w-0 flex-col rounded-md sm:flex border border-dashed border-brand-slate/30 px-2 py-2 text-brand-slate sm:px-3 sm:py-2.5">
+                <span className="font-sans text-[11px] font-semibold uppercase sm:text-xs">{diaSemana(recibe)}</span>
+                <span className="font-display text-lg leading-tight sm:text-2xl">{Number(recibe.slice(8, 10))}</span>
+                <span className="truncate font-sans text-[11px] sm:text-xs">{plazo.estimado ? "Llega la factura" : "Recibes la factura"}</span>
+              </li>
+            )}
+            {plazo.dias.map((d) => {
+              const clase = d.ultimo
+                ? vencido
+                  ? "bg-red-600 text-white"
+                  : "bg-brand-orange text-brand-black"
+                : d.estado === "pasado"
+                  ? "bg-brand-gray/60 text-brand-slate/60"
+                  : "bg-brand-gray text-brand-black";
+              return (
+                <li
+                  key={d.fecha}
+                  aria-current={d.estado === "hoy" ? "date" : undefined}
+                  className={`flex min-w-0 flex-col rounded-md px-2 py-2 sm:px-3 sm:py-2.5 ${clase} ${
+                    d.estado === "hoy" ? "ring-2 ring-brand-slate ring-offset-1" : ""
+                  }`}
+                >
+                  <span className="font-sans text-[11px] font-semibold uppercase sm:text-xs">{d.semana}</span>
+                  <span className="font-display text-lg leading-tight sm:text-2xl">{d.etiqueta.split(" ")[0]}</span>
+                  <span className="truncate font-sans text-[11px] sm:text-xs">
+                    {d.ultimo ? (
+                      <>
+                        Último<span className="hidden sm:inline"> día</span>
+                      </>
+                    ) : d.estado === "hoy" ? (
+                      "Hoy"
+                    ) : (
+                      `Día ${d.numero}`
+                    )}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+          <p className="mt-3 font-sans text-xs text-brand-slate">
+            Si el pago no se registra a tiempo, «Cargo a mi empresa» se pausa para todo tu equipo hasta recibirlo. Al pagar se libera tu
+            crédito y los puntos Club 57 de tu empresa.
+          </p>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function CorteCard({
+  ciclo,
+  lineas,
+  observaciones,
+  plazoDias,
+}: {
+  ciclo: Ciclo;
+  lineas: CicloLinea[];
+  observaciones: ObservacionCorte[];
+  plazoDias: number | null;
+}) {
+  const folio = (orderId: string) => lineas.find((l) => l.order_id === orderId)?.order_number ?? "Pedido";
+
+  return (
+    <li className={`rounded-lg bg-white p-4 shadow-sm sm:p-5 ${ciclo.estado === "vencido" ? "border-l-4 border-red-600" : ""}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="font-sans text-base font-semibold text-brand-black">Corte {periodoLabel(ciclo.periodo_inicio, ciclo.periodo_fin)}</h3>
@@ -193,7 +304,7 @@ function CorteCard({ ciclo, lineas, observaciones }: { ciclo: Ciclo; lineas: Cic
       </div>
 
       <div className="mt-3">
-        <EstadoCorteTexto ciclo={ciclo} />
+        <EstadoCorteTexto ciclo={ciclo} plazoDias={plazoDias} />
       </div>
       <div className="mt-3">
         <DocumentosCorte ciclo={ciclo} />
@@ -218,101 +329,6 @@ function CorteCard({ ciclo, lineas, observaciones }: { ciclo: Ciclo; lineas: Cic
           ))}
         </ul>
       )}
-
-      {error && (
-        <p role="alert" className="mt-3 rounded-md bg-red-50 px-4 py-2.5 font-sans text-sm text-red-700">
-          {error}
-        </p>
-      )}
-      {ciclo.estado === "revision" && (
-        <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-end">
-          <button type="button" onClick={() => setObservar(true)} className={buttonClassName("secondary", "w-full sm:w-auto")}>
-            Observar un pedido
-          </button>
-          <Button type="button" onClick={conformidad} disabled={guardando || abiertas > 0} className="w-full sm:w-auto">
-            {guardando ? "Guardando…" : "Dar conformidad"}
-          </Button>
-        </div>
-      )}
-      {ciclo.estado === "revision" && abiertas > 0 && (
-        <p className="mt-2 text-right font-sans text-xs text-brand-slate">Podrás dar tu conformidad cuando Ferretería 57 resuelva tus observaciones.</p>
-      )}
-
-      {observar && <ObservarModal ciclo={ciclo} lineas={lineas} onClose={() => setObservar(false)} />}
     </li>
-  );
-}
-
-function ObservarModal({ ciclo, lineas, onClose }: { ciclo: Ciclo; lineas: CicloLinea[]; onClose: () => void }) {
-  const router = useRouter();
-  const baseId = useId();
-  const pedidos = lineas.filter((l) => l.tipo === "pedido" && l.order_id);
-  const [orderId, setOrderId] = useState(pedidos[0]?.order_id ?? "");
-  const [comentario, setComentario] = useState("");
-  const [guardando, setGuardando] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function guardar() {
-    setGuardando(true);
-    setError(null);
-    const result = await observarPedidoCorte(ciclo.id, orderId, comentario);
-    setGuardando(false);
-    if (result.error) {
-      setError(result.error);
-      return;
-    }
-    onClose();
-    router.refresh();
-  }
-
-  return (
-    <Modal titleId={`${baseId}-t`} onClose={onClose} maxWidthClassName="max-w-md">
-      <div className="flex flex-col gap-4 text-left">
-        <div className="pr-10">
-          <h2 id={`${baseId}-t`} className="font-display text-lg uppercase text-brand-slate">
-            Observar un pedido
-          </h2>
-          <p className="mt-1 font-sans text-sm text-brand-slate/80">Corte {periodoLabel(ciclo.periodo_inicio, ciclo.periodo_fin)}</p>
-        </div>
-        <div>
-          <span className="mb-1.5 block font-sans text-sm font-medium text-brand-black">Pedido</span>
-          <Select
-            value={orderId}
-            onChange={setOrderId}
-            label="Pedido"
-            options={pedidos.map((p) => ({ value: p.order_id as string, label: `${p.order_number} · ${pesos.format(p.total)}` }))}
-          />
-          {orderId && (
-            <p className="mt-1 font-sans text-xs text-brand-slate/70">{pedidos.find((p) => p.order_id === orderId)?.empleado_nombre}</p>
-          )}
-        </div>
-        <div>
-          <label htmlFor={`${baseId}-c`} className="mb-1.5 block font-sans text-sm font-medium text-brand-black">
-            ¿Qué hay que revisar?
-          </label>
-          <textarea
-            id={`${baseId}-c`}
-            rows={3}
-            maxLength={500}
-            value={comentario}
-            onChange={(e) => setComentario(e.target.value)}
-            className={inputClass}
-          />
-        </div>
-        {error && (
-          <p role="alert" className="rounded-md bg-red-50 px-4 py-2.5 font-sans text-sm text-red-700">
-            {error}
-          </p>
-        )}
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <button type="button" onClick={onClose} className={buttonClassName("secondary", "w-full sm:w-auto")}>
-            Volver
-          </button>
-          <Button type="button" onClick={guardar} disabled={guardando || !orderId || comentario.trim().length < 3} className="w-full sm:w-auto">
-            {guardando ? "Guardando…" : "Enviar observación"}
-          </Button>
-        </div>
-      </div>
-    </Modal>
   );
 }

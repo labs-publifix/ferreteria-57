@@ -223,7 +223,7 @@ export function EmpresaForm({
             />
             {errores.dia_corte && <p className="mt-1 font-sans text-xs text-red-700">{errores.dia_corte}</p>}
           </div>
-          {convenioCampo("plazo_pago_dias", "Plazo de pago (días)", "Días para pagar después de recibir la factura.", { inputMode: "numeric" })}
+          {convenioCampo("plazo_pago_dias", "Plazo de pago (días)", "Días naturales para pagar desde que recibe la factura (el día siguiente al corte). Recomendado: 5.", { inputMode: "numeric" })}
           {convenioCampo("plazo_autorizacion_dias", "Plazo para autorizar pedidos", "Días hábiles. Si vence, el pedido se cancela.", { inputMode: "numeric" })}
         </div>
         <label className="flex min-h-11 items-center gap-2 font-sans text-sm text-brand-black">

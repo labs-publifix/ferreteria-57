@@ -160,7 +160,7 @@ export default async function AdminEmpresaPage({
   const resumen = [
     { label: "Límite de crédito", value: e.limite_credito === null ? "Sin definir" : `$${Number(e.limite_credito).toLocaleString("es-MX", { minimumFractionDigits: 2 })}` },
     { label: "Corte", value: diaCorteLabel(e.dia_corte) },
-    { label: "Plazo de pago", value: e.plazo_pago_dias === null ? "Sin definir" : `${e.plazo_pago_dias} días` },
+    { label: "Plazo de pago", value: e.plazo_pago_dias === null ? "Sin definir" : `${e.plazo_pago_dias} días naturales` },
     { label: "Nómina", value: nominaLabel(e.nomina_frecuencia as FrecuenciaNomina | null, e.nomina_dia_semana, e.nomina_dia_mes) },
     {
       label: "Puntos de la empresa",
@@ -261,7 +261,7 @@ export default async function AdminEmpresaPage({
           </a>
         </div>
         <p className="mt-1 mb-3 font-sans text-xs text-brand-slate/70">
-          Corte {diaCorteLabel(e.dia_corte).toLowerCase()} · pago a {e.plazo_pago_dias ?? "—"} días de la factura. Si el pago vence, la empresa se
+          Corte {diaCorteLabel(e.dia_corte).toLowerCase()} · pago a {e.plazo_pago_dias ?? "—"} días naturales desde la factura. Si el pago vence, la empresa se
           suspende sola y se reactiva al registrarlo.
         </p>
         <CortesAdmin empresaId={e.id} ciclos={ciclos} observaciones={observacionesCorte} />

@@ -3,8 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail } from "@/lib/email/sendEmail";
 import { getBusinessNotificationRecipients } from "@/lib/email/businessRecipients";
 import { buildCorteCerradoEmail, buildCorteMovimientoEmail, buildEmpresaSuspensionEmail } from "@/lib/email/empresarialEmails";
-import { ultimoDiaPlazo } from "./pedidos";
-import { fechaCorta, periodoLabel } from "./cortes";
+import { fechaLarga, periodoLabel } from "./cortes";
 import { appUrl } from "./notificaciones";
 
 // Correos del corte mensual de Club 57 Empresarial. Igual que los demás
@@ -15,12 +14,11 @@ interface CicloEmpresa {
   empresa_id: string;
   periodo_inicio: string;
   periodo_fin: string;
-  revision_vence_at: string | null;
   factura_folio: string | null;
   factura_monto: number | null;
   pago_vence: string | null;
   pago_monto: number | null;
-  empresa: { nombre_comercial: string; responsable_nombre: string; responsable_correo: string };
+  empresa: { nombre_comercial: string; responsable_nombre: string; responsable_correo: string; plazo_pago_dias: number | null };
 }
 
 function registrar(contexto: string, error: unknown) {
@@ -36,7 +34,7 @@ async function leerCiclo(cicloId: string): Promise<CicloEmpresa | null> {
   const { data } = await createAdminClient()
     .from("club57_ciclos")
     .select(
-      "id, empresa_id, periodo_inicio, periodo_fin, revision_vence_at, factura_folio, factura_monto, pago_vence, pago_monto, club57_empresas(nombre_comercial, responsable_nombre, responsable_correo)"
+      "id, empresa_id, periodo_inicio, periodo_fin, factura_folio, factura_monto, pago_vence, pago_monto, club57_empresas(nombre_comercial, responsable_nombre, responsable_correo, plazo_pago_dias)"
     )
     .eq("id", cicloId)
     .maybeSingle();
@@ -67,7 +65,7 @@ export async function notificarCorteCerrado(cicloId: string): Promise<void> {
       periodo: periodoLabel(ciclo.periodo_inicio, ciclo.periodo_fin),
       total: Number(total ?? 0),
       pedidos: count ?? 0,
-      revisionHasta: ciclo.revision_vence_at ? ultimoDiaPlazo(ciclo.revision_vence_at) : "—",
+      plazoDias: ciclo.empresa.plazo_pago_dias,
     };
     await Promise.all([
       enviar("corte cerrado (empresa)", ciclo.empresa.responsable_correo, buildCorteCerradoEmail({ ...comun, destino: "empresa", url: appUrl("/empresa/cortes") })),
@@ -97,7 +95,8 @@ export async function notificarMovimientoCorte(cicloId: string, tipo: "factura" 
         periodo: periodoLabel(ciclo.periodo_inicio, ciclo.periodo_fin),
         folio: ciclo.factura_folio,
         monto: (tipo === "factura" ? ciclo.factura_monto : ciclo.pago_monto) ?? 0,
-        fechaLimite: tipo === "factura" && ciclo.pago_vence ? fechaCorta(ciclo.pago_vence) : null,
+        fechaLimite: tipo === "factura" && ciclo.pago_vence ? fechaLarga(ciclo.pago_vence) : null,
+        plazoDias: ciclo.empresa.plazo_pago_dias,
         reactivada,
         url: appUrl("/empresa/cortes"),
       })
@@ -153,9 +152,10 @@ export async function notificarSuspension(
 }
 
 /**
- * Tarea diaria del corte: cierra los ciclos cuyo día de corte pasó (y avisa),
- * da conformidad tácita a los que vencieron su revisión sin observaciones y
- * suspende a las empresas con pago vencido (y avisa).
+ * Tarea diaria del corte: cierra los ciclos cuyo día de corte pasó y los deja
+ * por facturar (y avisa), y suspende a las empresas con pago vencido (y avisa).
+ * La conformidad tácita ya no aplica (no hay revisión); se sigue llamando por
+ * si quedara algún corte antiguo en revisión.
  */
 export async function procesarCortesDiario(): Promise<{ cerrados: number; conciliados: number; vencidos: number }> {
   const supabase = createAdminClient();

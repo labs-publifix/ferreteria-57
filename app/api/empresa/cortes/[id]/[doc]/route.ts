@@ -25,13 +25,18 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
   const { data: ciclo } = await supabase
     .from("club57_ciclos")
     .select(
-      "id, periodo_inicio, periodo_fin, estado, factura_folio, factura_fecha, factura_pdf_path, factura_xml_path, pago_vence, pago_fecha, club57_empresas(nombre_comercial, razon_social, rfc)"
+      "id, periodo_inicio, periodo_fin, estado, factura_folio, factura_fecha, factura_pdf_path, factura_xml_path, pago_vence, pago_fecha, club57_empresas(nombre_comercial, razon_social, rfc, plazo_pago_dias)"
     )
     .eq("id", params.id)
     .maybeSingle();
   if (!ciclo) return NextResponse.json({ error: "No encontrado" }, { status: 404 });
   const empresaRaw = ciclo.club57_empresas as unknown;
-  const empresa = (Array.isArray(empresaRaw) ? empresaRaw[0] : empresaRaw) as { nombre_comercial: string; razon_social: string; rfc: string | null };
+  const empresa = (Array.isArray(empresaRaw) ? empresaRaw[0] : empresaRaw) as {
+    nombre_comercial: string;
+    razon_social: string;
+    rfc: string | null;
+    plazo_pago_dias: number | null;
+  };
   const base = `corte-${ciclo.periodo_fin}`;
 
   if (params.doc === "factura-pdf" || params.doc === "factura-xml") {

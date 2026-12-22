@@ -75,8 +75,8 @@ export default defineGuide({
           items: [
             { titulo: "Autoriza los pedidos", texto: "Recibes un resumen diario de lo que está en espera." },
             { titulo: "Antes de cada nómina", texto: "Descarga el Excel de descuentos y, después, confirma lo aplicado." },
-            { titulo: "Día de corte", texto: "Revisa el estado de cuenta en PDF y Excel; da tu conformidad u observa un pedido." },
-            { titulo: "Factura y pago", texto: "Descarga la factura en PDF y XML y paga en el plazo; se libera tu crédito." },
+            { titulo: "Día siguiente al corte", texto: "Recibes el estado de cuenta en PDF y Excel, y la factura." },
+            { titulo: "Paga en tu plazo", texto: "Días naturales desde la factura, fines de semana incluidos; al pagar se libera tu crédito." },
           ],
         },
         {

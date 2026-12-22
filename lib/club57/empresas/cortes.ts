@@ -8,8 +8,8 @@ export type EstadoCiclo = "abierto" | "revision" | "conciliado" | "facturado" | 
 
 export const ESTADO_CICLO_LABEL: Record<EstadoCiclo, string> = {
   abierto: "En curso",
-  revision: "En revisión",
-  conciliado: "Conciliado",
+  revision: "Por facturar",
+  conciliado: "Por facturar",
   facturado: "Facturado",
   pagado: "Pagado",
   vencido: "Pago vencido",
@@ -17,7 +17,7 @@ export const ESTADO_CICLO_LABEL: Record<EstadoCiclo, string> = {
 
 export const ESTADO_CICLO_CLASS: Record<EstadoCiclo, string> = {
   abierto: "bg-brand-gray text-brand-slate",
-  revision: "bg-orange-100 text-orange-800",
+  revision: "bg-blue-100 text-blue-800",
   conciliado: "bg-blue-100 text-blue-800",
   facturado: "bg-violet-100 text-violet-800",
   pagado: "bg-green-100 text-green-800",
@@ -167,4 +167,89 @@ export function periodoLabel(inicio: string, fin: string): string {
 /** "30 nov 2026" para una fecha YYYY-MM-DD. */
 export function fechaCorta(fecha: string): string {
   return fmtDiaAnio.format(new Date(`${fecha}T12:00:00Z`)).replace(/\./g, "");
+}
+
+const DIA_MS = 86_400_000;
+const fmtLarga = new Intl.DateTimeFormat("es-MX", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+const fmtSemana = new Intl.DateTimeFormat("es-MX", { weekday: "short", timeZone: "UTC" });
+const fmtDiaMes = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", timeZone: "UTC" });
+
+function aFecha(fecha: string): Date {
+  return new Date(`${fecha}T12:00:00Z`);
+}
+
+/** Suma días naturales a una fecha YYYY-MM-DD. */
+export function sumarDias(fecha: string, dias: number): string {
+  return new Date(aFecha(fecha).getTime() + dias * DIA_MS).toISOString().slice(0, 10);
+}
+
+/** Días naturales de `desde` a `hasta` (negativo si `hasta` ya pasó). */
+export function diasEntre(desde: string, hasta: string): number {
+  return Math.round((aFecha(hasta).getTime() - aFecha(desde).getTime()) / DIA_MS);
+}
+
+/** "martes 6 de julio" para una fecha YYYY-MM-DD. */
+export function fechaLarga(fecha: string): string {
+  return fmtLarga.format(aFecha(fecha)).replace(",", "");
+}
+
+export interface DiaPlazo {
+  fecha: string;
+  semana: string;
+  etiqueta: string;
+  numero: number;
+  estado: "pasado" | "hoy" | "futuro";
+  ultimo: boolean;
+}
+
+export interface PlazoPago {
+  /** Último día para pagar (YYYY-MM-DD). */
+  vence: string;
+  /** true si todavía no hay factura y la fecha es la que tendrá al facturarse hoy. */
+  estimado: boolean;
+  /** Días naturales que faltan (0 = hoy es el último día; negativo = vencido). */
+  restantes: number;
+  /** Los días del plazo, del día siguiente a recibir la factura al último. */
+  dias: DiaPlazo[];
+}
+
+/**
+ * Plazo de pago de un corte, en días naturales desde que la empresa recibe la
+ * factura (fecha de vencimiento ya calculada por la base). Antes de facturar
+ * se estima como si la factura llegara hoy (o el día siguiente al corte).
+ */
+export function plazoPago(ciclo: Pick<Ciclo, "estado" | "periodo_fin" | "pago_vence">, plazoDias: number | null, hoy: string): PlazoPago | null {
+  if (plazoDias === null) return null;
+  let vence: string;
+  let estimado = false;
+  if ((ciclo.estado === "facturado" || ciclo.estado === "vencido") && ciclo.pago_vence) {
+    vence = ciclo.pago_vence;
+  } else if (ciclo.estado === "conciliado" || ciclo.estado === "revision") {
+    const recibe = [sumarDias(ciclo.periodo_fin, 1), hoy].sort()[1];
+    vence = sumarDias(recibe, plazoDias);
+    estimado = true;
+  } else {
+    return null;
+  }
+  const dias: DiaPlazo[] = [];
+  for (let n = 1; n <= plazoDias && n <= 31; n++) {
+    const fecha = sumarDias(vence, n - plazoDias);
+    dias.push({
+      fecha,
+      semana: fmtSemana.format(aFecha(fecha)).replace(".", ""),
+      etiqueta: fmtDiaMes.format(aFecha(fecha)).replace(/\./g, ""),
+      numero: n,
+      estado: fecha < hoy ? "pasado" : fecha === hoy ? "hoy" : "futuro",
+      ultimo: n === plazoDias,
+    });
+  }
+  return { vence, estimado, restantes: diasEntre(hoy, vence), dias };
+}
+
+/** "Te quedan 3 días" · "Hoy es el último día" · "Venció hace 2 días". */
+export function restantesLabel(restantes: number): string {
+  if (restantes > 1) return `Te quedan ${restantes} días`;
+  if (restantes === 1) return "Mañana es el último día";
+  if (restantes === 0) return "Hoy es el último día";
+  return restantes === -1 ? "Venció ayer" : `Venció hace ${-restantes} días`;
 }

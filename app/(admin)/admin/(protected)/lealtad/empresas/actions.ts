@@ -287,7 +287,7 @@ export async function cerrarCorte(cicloId: string, empresaId: string): Promise<{
   if (!UUID_RE.test(cicloId)) return { error: "Corte no encontrado." };
   const { data, error } = await staff.supabase.rpc("club57_admin_cerrar_ciclo", { p_ciclo_id: cicloId });
   if (error) return { error: error.message || "No se pudo cerrar el corte." };
-  if (data === "revision") await notificarCorteCerrado(cicloId);
+  if (data === "conciliado") await notificarCorteCerrado(cicloId);
   revalidarCortes(empresaId);
   return { resultado: data as string };
 }
